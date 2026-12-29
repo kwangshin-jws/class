@@ -22,7 +22,7 @@ h1,h2,h3,p{margin:0}
 .btn.big{min-height:60px;font-size:20px;padding:0 32px;border-radius:14px}
 .ic{width:44px;height:44px;border-radius:10px;display:inline-grid;place-items:center;flex:none;position:relative}
 .ic svg,.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ic:hover:not(:disabled){background:rgba(23,33,29,.08)}.ic.on{background:var(--ink);color:#fff}
+.ic:hover:not(:disabled){background:rgba(23,33,29,.08)}.ic.on{background:var(--tc,var(--ink));color:var(--tf,#fff);box-shadow:inset 0 0 0 1px rgba(23,33,29,.18)}.ic.on:hover:not(:disabled){background:var(--tc,var(--ink))}
 .inp{height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff;width:100%;font-size:16px}
 .mut{color:var(--mut)}.grow{flex:1}
 .row{display:flex;align-items:center;gap:8px}
@@ -108,6 +108,21 @@ input[type=range]{width:100%;height:32px;accent-color:var(--g);margin:0}
 .done .btn{color:var(--ink);border:0;min-height:40px;padding:0 12px}
 .pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.pills button{min-width:40px;height:40px;border-radius:10px;font-weight:750;color:#fff;background:rgba(255,255,255,.12);flex:none}.pills button.s{background:var(--ok)}.pills button.on{background:var(--y);color:var(--ink)}
 .net{background:var(--red);color:#fff;text-align:center;padding:4px;font-size:14px;font-weight:650;flex:none}
+/* 교실 목록·저장 공간·사진 */
+.card.wide{width:min(560px,100%)}.card.wide h2{font-size:clamp(24px,6cqw,32px)}.rl{display:grid;gap:8px;max-height:46vh;overflow:auto;border-top:1px solid var(--line);padding-top:12px}.el{overflow:hidden;text-overflow:ellipsis}
+.st{display:grid;gap:10px}.pb{height:10px;border-radius:5px;background:#dbe2de;overflow:hidden}.pb i{display:block;height:100%;min-width:3px;background:var(--g)}.prog .pb i{min-width:0}.junk,.sr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.junk{background:#f3f6f4;border-radius:12px;padding:12px}.sr{border-top:1px solid var(--line);padding-top:10px}.junk .grow,.sr .grow{flex:1 1 180px}
+.crop{position:absolute;touch-action:none}.crop canvas{width:100%;height:100%;display:block}.crop .cb{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(10,20,16,.55);cursor:move}.crop .cb u{position:absolute;width:48px;height:48px;margin:-24px}.crop .cb u::after{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--y);border:2.5px solid #fff}
+.cbar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;padding:8px 12px;flex:none}
+/* 함께 보기 */
+.duo{height:100%;display:flex;overflow:hidden;background:var(--g2)}.duo>.app{flex:1}.duo.col{flex-direction:column}.duo.col>.app{height:auto;min-height:0}
+.share{display:flex;flex-direction:column;overflow:hidden;min-height:0;container:app/size}.share[hidden],.split[hidden],.sharebar[hidden]{display:none}.share .top{background:#23409a}.share .top>svg,.sharebar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;flex:none}.share .btn{padding:0 12px}
+.split{flex:0 0 14px;background:var(--g2);cursor:col-resize;touch-action:none;display:grid;place-items:center}.split::after{content:"";width:4px;height:52px;border-radius:2px;background:#9fb8ae}.split:hover::after,.split:focus-visible::after{background:var(--y)}.duo.col .split{cursor:row-resize}.duo.col .split::after{width:52px;height:4px}
+.sharebar{background:#23409a;color:#fff;display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap;flex:none}.sharebar .btn{color:var(--ink)}
+.net.mine{background:#23409a}.party{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+/* 설정 */
+.sl{display:grid;gap:2px;padding:4px 0}.sl>span{display:flex;justify-content:space-between;gap:12px;font-size:15px}.sl b{font-variant-numeric:tabular-nums;white-space:nowrap}
+details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open]>summary::after{transform:rotate(-135deg)}.sec{display:grid;gap:8px;padding-bottom:14px}
+.toast .btn{min-height:38px;padding:0 12px}
 /* 첨삭·학생 시선 */
 .mk{position:absolute;right:10px;bottom:78px;z-index:5;color:#c92a2a;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .pills button.nw{box-shadow:inset 0 -4px 0 #ff6b5e}
@@ -125,11 +140,11 @@ input[type=range]{width:100%;height:32px;accent-color:var(--g);margin:0}
 @container app (max-width:760px){.auto .bd{flex-direction:column}.auto .side{width:100%;max-height:44%;border:0;border-top:1px solid var(--line);padding:12px 14px;gap:8px}}
 /* 창과 알림 */
 .ov{position:absolute;inset:0;background:rgba(13,24,20,.55);display:grid;place-items:center;z-index:20;padding:14px}
-.dlg{background:#fff;border-radius:18px;padding:22px;width:min(460px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}.dlg h2{font-size:22px;line-height:1.25}
+.dlg{background:#fff;border-radius:18px;padding:22px;width:min(500px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}.dlg h2{font-size:22px;line-height:1.25}
 .dlg .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .fld{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;border-bottom:1px solid #e8edea;padding-bottom:6px}.fld .inp{width:130px;height:44px}.fld .inp.w{width:210px}
 .toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;z-index:30;max-width:90%;text-align:center}
-@container app (max-width:760px){.top{flex-wrap:wrap;padding:6px 8px}.tabs{order:9;width:100%;margin:0}.tabs button{flex:1;padding:0 4px}.hide-s{display:none!important}.chalk{padding:18px 16px;gap:16px}.qr{width:128px}.desks{padding:20px 12px 40px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:14px 8px}.prep{padding:12px}.plist{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.btn.big{width:100%;padding:0 12px}.solve .top{flex-wrap:nowrap}}
+@container app (max-width:760px){.top{flex-wrap:wrap;padding:6px 8px}.tabs{order:9;width:100%;margin:0}.tabs button{flex:1;padding:0 4px}.hide-s{display:none!important}.chalk{padding:18px 16px;gap:16px}.qr{width:128px}.desks{padding:20px 12px 40px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:14px 8px}.prep{padding:12px}.plist{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.btn.big{width:100%;padding:0 12px}.solve .top{flex-wrap:nowrap}.solve .top.tw{flex-wrap:wrap}}
 @container app (max-width:520px){.xs{display:none!important}.dock .ic{width:40px}.solve .top{gap:4px}.solve .top .btn{padding:0 10px;font-size:15px}}
 /* 체험판 */
 .demo{height:100%;display:flex;flex-direction:column;background:#0f1f1a}
@@ -140,5 +155,5 @@ input[type=range]{width:100%;height:32px;accent-color:var(--g);margin:0}
 @media(max-width:900px){.demo>header p{display:none}.demo>header .seg{flex:1}.panes{padding:0;gap:0}.panes>div{border-radius:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="root" style="height:100%"></div>
-<script src="config.js?v=2612292239"></script><script src="vendor.js?v=2612292239"></script><script src="board.js?v=2612292239"></script><script src="data.js?v=2612292239"></script><script src="auto.js?v=2612292239"></script><script src="app.js?v=2612292239"></script><script src="main.js?v=2612292239"></script>
+<script src="config.js?v=2612300003"></script><script src="vendor.js?v=2612300003"></script><script src="board.js?v=2612300003"></script><script src="data.js?v=2612300003"></script><script src="auto.js?v=2612300003"></script><script src="export.js?v=2612300003"></script><script src="photo.js?v=2612300003"></script><script src="app.js?v=2612300003"></script><script src="main.js?v=2612300003"></script>
 </body></html>
