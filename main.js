@@ -1,0 +1,9 @@
+(async()=>{const root=document.getElementById('root'),cfg=window.FIREBASE_CONFIG;if(!cfg)return Demo(root);
+  let live=null;const gate=(...k)=>{live?.stop?.();live=null;root.className='app';root.replaceChildren(h('div.main',{},h('div.gate',{},h('div.card',{},...k))))};
+  const guest=async c=>{gate(h('h2',{},'교실을 찾고 있어요'));try{const db=FireDB(cfg,'guest');await db.ready();await db.anon();live=Guest(root,db,c,{back:()=>location.href=location.pathname})}catch(e){console.warn(e);gate(h('h2',{},'연결하지 못했어요'),h('p.mut',{},'인터넷 연결을 확인해 주세요. 학교 와이파이라면 접속이 막혀 있을 수 있어요.'),h('button.btn.g',{onclick:()=>location.reload()},'다시 시도'))}};
+  const c=new URLSearchParams(location.search).get('r');if(/^\d{6}$/.test(c||''))return guest(c);
+  let tdb;const T=()=>tdb||=FireDB(cfg,'teacher');
+  const enter=async()=>{const db=T();let a=await db.get('admin');if(!a){await db.update({admin:db.uid});a=db.uid}if(a!==db.uid){await db.out();return land('선생님으로 등록된 구글 계정이 아니에요.')}live=Teacher(root,db,{out:async()=>{await db.out();land()}})};
+  const land=err=>{const i=h('input.inp',{id:'code',inputMode:'numeric',maxLength:6,placeholder:'교실 코드 6자리',autocomplete:'off'});gate(h('h2',{},'풀이교실'),h('form.row',{onsubmit:e=>{e.preventDefault();const v=i.value.trim();/^\d{6}$/.test(v)?location.search='?r='+v:i.focus()}},i,h('button.btn.y',{type:'submit'},'들어가기')),h('hr',{css:'width:100%;border:0;border-top:1px solid var(--line);margin:4px 0'}),err&&h('p',{css:'color:var(--red)',role:'alert'},err),h('button.btn.g',{onclick:async e=>{e.target.disabled=true;try{await T().google();await enter()}catch(x){console.warn(x);land(x.code==='auth/unauthorized-domain'?'Firebase의 승인된 도메인에 이 주소를 추가해 주세요.':/popup|cancel/.test(x.code)?'로그인 창이 닫혔어요. 다시 눌러 주세요.':'로그인하지 못했어요. 설정값과 보안 규칙을 확인해 주세요.')}}},'선생님으로 로그인 (구글)'))};
+  land();try{const u=await T().ready();if(u)await enter()}catch(e){console.warn(e)}
+})();
