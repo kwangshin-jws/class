@@ -2,7 +2,7 @@
 const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452}};
 /* 필기도구 기본값. 설정에서 바꿀 수 있음 */
 const TOOL={t:'pen',c:'#17211d',s:4,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w'};
-const Ink={
+const Ink={theme:'#1e4d40',
   enc(s){if(s.t==='S')return ['S',s.n,Math.round(s.pts[0][0]),Math.round(s.pts[0][1]),Math.round(s.w),s.rot,s.op,s.a,s.b].join('|');let px=0,py=0;const d=s.pts.map(([x,y,p])=>{const X=Math.round(x*2),Y=Math.round(y*2);const r=(X-px).toString(36)+','+(Y-py).toString(36)+','+(10+Math.round((p??.5)*89));px=X;py=Y;return r}).join(' ');return [s.t,s.c,s.s,d].join('|')},
   dec(v){if(v&&v[0]==='S'){const a=v.split('|'),[n,x,y,w,rot,op]=a.slice(1,7).map(Number);if(![n,x,y,w,rot,op].every(isFinite)||w<10||w>1000)return null;return {v,t:'S',n,x,y,w,rot,op,a:(a[7]||'').slice(0,5),b:(a[8]||'').slice(0,5),c:'#ff0000',s:w*.7,pts:[[x,y,.5]],bb:[x-w/2,y-w/2,x+w/2,y+w/2]}}try{const [t,c,s,d]=v.split('|');let x=0,y=0;const pts=d.split(' ').map(k=>{const a=k.split(',');x+=parseInt(a[0],36);y+=parseInt(a[1],36);const n=+a[2];return [x/2,y/2,n>9?(n-10)/89:n/9]});
     if(pts.some(p=>!isFinite(p[0]+p[1])))return null;return Ink.fin({v,t,c:/^#[0-9a-f]{6}$/i.test(c)?c:'#111111',s:Math.min(80,Math.max(.5,+s||3)),pts})}catch{return null}},
@@ -21,7 +21,7 @@ const Ink={
     if(pg.head?.text){const q=pg.head,al=q.align;ctx.font='500 19px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.textAlign=al;ctx.fillStyle='#5b6762';ctx.fillText(q.text,al==='left'?36:al==='center'?PAGE.w/2:964,q.pos==='top'?33:Ink.pageH(pg)-18,928);ctx.textAlign='left'}
     const H=Ink.boxH(pg.img);ctx.strokeStyle='#17211d';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect?ctx.roundRect(b.x,b.y,b.w,H,10):ctx.rect(b.x,b.y,b.w,H);ctx.stroke();
     if(pg.img){let w=b.w-28,h=w*pg.img.height/pg.img.width;if(h>1212){h=1212;w=h*pg.img.width/pg.img.height}ctx.imageSmoothingQuality='high';ctx.drawImage(pg.img,b.x+14,b.y+14,w,h)}
-    if(pg.sol){const q=Ink.solBox(pg.sol);ctx.fillStyle='#f1f5f3';ctx.fillRect(0,PAGE.h,PAGE.w,72);ctx.fillStyle='#1e4d40';ctx.font='800 34px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText('해설',36,PAGE.h+49);ctx.imageSmoothingQuality='high';ctx.drawImage(pg.sol,...q)}
+    if(pg.sol){const q=Ink.solBox(pg.sol);ctx.fillStyle='#f1f5f3';ctx.fillRect(0,PAGE.h,PAGE.w,72);ctx.fillStyle=Ink.theme;ctx.font='800 34px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText('해설',36,PAGE.h+49);ctx.imageSmoothingQuality='high';ctx.drawImage(pg.sol,...q)}
     if(pg.photo){const q=Ink.photoBox(pg.photo,pg.phv);ctx.imageSmoothingQuality='high';ctx.drawImage(pg.photo,...q);ctx.strokeStyle='#cdd5d0';ctx.lineWidth=1.5;ctx.strokeRect(...q)}},
   /* 해설이 공개되면 쪽이 아래로 길어지고 그 자리에 붙음 */
   solBox(m){const w=Math.min(760,2600*m.width/m.height);return [36,PAGE.h+92,w,w*m.height/m.width]},

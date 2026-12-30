@@ -1,4 +1,4 @@
-(async()=>{const root=document.getElementById('root'),cfg=window.FIREBASE_CONFIG;if(!cfg)return Demo(root);
+(async()=>{setTheme(store.get('theme',null));const root=document.getElementById('root'),cfg=window.FIREBASE_CONFIG;if(!cfg)return Demo(root);
   let live=null;const gate=(...k)=>{live?.stop?.();live=null;root.className='app';root.replaceChildren(h('div.main',{},h('div.gate',{},h('div.card',{},...k))))};
   const guest=async c=>{gate(h('h2',{},'교실을 찾고 있어요'));try{const db=FireDB(cfg,'guest');await db.ready();await db.anon();live=Guest(root,db,c,{back:()=>location.href=location.pathname})}catch(e){console.warn(e);gate(h('h2',{},'연결하지 못했어요'),h('p.mut',{},'인터넷 연결을 확인해 주세요. 학교 와이파이라면 접속이 막혀 있을 수 있어요.'),h('button.btn.g',{onclick:()=>location.reload()},'다시 시도'))}};
   const c=new URLSearchParams(location.search).get('r');if(/^\d{6}$/.test(c||''))return guest(c);
