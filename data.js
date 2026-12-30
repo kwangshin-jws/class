@@ -28,15 +28,13 @@ const Files={
   async doc(file){const P=await Files.pdf(),task=P.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/standard_fonts/',wasmUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/wasm/'});return {task,doc:await task.promise}},
   canvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c},
   bbox(c){const x=c.getContext('2d',{willReadFrequently:true}),{width:w,height:h}=c,d=x.getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;if(d[k]+d[k+1]+d[k+2]<690){if(i<a)a=i;if(i>e)e=i;if(j<b)b=j;if(j>f)f=j}}return e<0?null:[a/w,b/h,(e+1)/w,(f+1)/h]},
-  /* 단 구분선·머리말을 뺀 실제 문제 부분 */
-  async body(pg,v0){try{const s=1000/v0.width,c=Files.canvas(1000,v0.height*s),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvas:c,canvasContext:x,viewport:pg.getViewport({scale:s})}).promise;const B=Auto.detect({low:c,mm:s*72/25.4,texts:[]},{gap:60,gut:3,cols:'auto',num:false}).filter(b=>b.on).map(b=>b.b);if(!B.length)return null;return [Math.min(...B.map(b=>b[0])),Math.min(...B.map(b=>b[1])),Math.max(...B.map(b=>b[2])),Math.max(...B.map(b=>b[3]))]}catch{return null}},
-  async out(c,cap=650000){let q=.88,u=c.toDataURL('image/webp',q);const t=u.startsWith('data:image/webp')?'image/webp':'image/jpeg';for(;;){u=c.toDataURL(t,q);if(u.length<cap||q<.4)return u;q-=.12}},
+  async out(c){let q=.88,u=c.toDataURL('image/webp',q);const t=u.startsWith('data:image/webp')?'image/webp':'image/jpeg';for(;;){u=c.toDataURL(t,q);if(u.length<650000||q<.45)return u;q-=.12}},
   async read(file){const isPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
     if(!isPdf){if(!/^image\//.test(file.type))throw Error('PDF나 이미지 파일만 올릴 수 있어요');const u=URL.createObjectURL(file);try{const im=await loadImg(u);const k=Math.min(1,1200/im.width,2400/im.height),c=Files.canvas(im.width*k,im.height*k),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return [await Files.out(c)]}catch{throw Error('이 이미지 형식은 열 수 없어요. JPG나 PNG로 바꿔 주세요')}finally{URL.revokeObjectURL(u)}}
     const {task,doc}=await Files.doc(file),res=[];
     for(let n=1;n<=Math.min(doc.numPages,30);n++){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),draw=async(s,ox,oy,w,h)=>{const c=Files.canvas(w,h),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvas:c,canvasContext:x,viewport:pg.getViewport({scale:s,offsetX:ox,offsetY:oy})}).promise;return c};
-      const s0=700/v0.width,B0=await Files.body(pg,v0),b=B0||Files.bbox(await draw(s0,0,0,700,v0.height*s0));if(!b)continue;
-      const m=B0?0:.008,B=[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(1,b[2]+m),Math.min(1,b[3]+m)],bw=(B[2]-B[0])*v0.width,bh=(B[3]-B[1])*v0.height,s=Math.min(1200/bw,2800/bh,5);
+      const s0=700/v0.width,b=Files.bbox(await draw(s0,0,0,700,v0.height*s0));if(!b)continue;
+      const m=.008,B=[Math.max(0,b[0]-m),Math.max(0,b[1]-m),Math.min(1,b[2]+m),Math.min(1,b[3]+m)],bw=(B[2]-B[0])*v0.width,bh=(B[3]-B[1])*v0.height,s=Math.min(1200/bw,2800/bh,5);
       res.push(await Files.out(await draw(s,-B[0]*v0.width*s,-B[1]*v0.height*s,bw*s,bh*s)))}
     await task.destroy();if(!res.length)throw Error('빈 PDF예요');return res}
 };
