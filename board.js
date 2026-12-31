@@ -1,5 +1,5 @@
 /* 필기판: 벡터 획 저장, 그리기, 지우기, 올가미, 확대·축소 */
-const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452},rule:{on:true,c:'#dfe4e1',g:8.5}};
+const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452},rule:{on:true,v:true,c:'#dfe4e1',g:8.5}};
 /* 필기도구 기본값. 설정에서 바꿀 수 있음 */
 const TOOL={t:'pen',c:'#17211d',s:4,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w'};
 const Ink={theme:'#1e4d40',
@@ -23,8 +23,8 @@ const Ink={theme:'#1e4d40',
   pickAt(pg,p){if(!pg.mc)return 0;return Ink.mcSpot(pg).findIndex(q=>Math.abs(q[0]-p[0])<Math.min(42,PAGE.box.w/10)&&Math.abs(q[1]-p[1])<34)+1},
   drawMc(ctx,pg){const F='Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.save();ctx.textAlign='center';Ink.mcSpot(pg).forEach(([x,y],k)=>{const i=k+1,on=pg.pick===i,r=21;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#17211d':'#fff';ctx.fill();ctx.strokeStyle='#17211d';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=on?'#fff':'#17211d';ctx.font='700 25px '+F;ctx.fillText(i,x,y+9);
     if(pg.ans===i){ctx.strokeStyle='#e03131';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke();ctx.fillStyle='#e03131';ctx.font='800 17px '+F;ctx.fillText('정답',x,y+r+28)}});ctx.restore()},
-  /* 줄 노트: 문제 칸 아래와 오른쪽에 옅은 밑줄 */
-  rules(ctx,pg){const q=PAGE.rule;if(!q?.on)return;const g=q.g/210*PAGE.w,b=PAGE.box,X=b.x+b.w,L=[b.x+8,X-8],R=[X+22,PAGE.w-36];ctx.strokeStyle=q.c;ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<=(pg.ex||0);k++){const top=k*PAGE.h+b.y,free=k?0:b.y+Ink.boxH(pg.img,pg.mc)+(pg.mc?86:0)+g*.6;for(let y=top;y<(k+1)*PAGE.h-50;y+=g){if(y>free){ctx.moveTo(L[0],y);ctx.lineTo(L[1],y)}ctx.moveTo(R[0],y);ctx.lineTo(R[1],y)}}ctx.stroke()},
+  /* 줄 노트: 문제 칸 아래와 오른쪽에 옅은 밑줄, 두 단 사이에 구분선 */
+  rules(ctx,pg){const q=PAGE.rule;if(!q||!q.on&&!q.v)return;const g=q.g/210*PAGE.w,b=PAGE.box,X=b.x+b.w,L=[b.x+8,X-8],R=[X+22,PAGE.w-36];ctx.strokeStyle=q.c;ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<=(pg.ex||0);k++){const top=k*PAGE.h+b.y,free=k?0:b.y+Ink.boxH(pg.img,pg.mc)+(pg.mc?86:0)+g*.6;if(q.v){ctx.moveTo(X+7,k?top:b.y+Ink.boxH(pg.img,pg.mc)+18);ctx.lineTo(X+7,(k+1)*PAGE.h-28)}if(q.on)for(let y=top;y<(k+1)*PAGE.h-50;y+=g){if(y>free){ctx.moveTo(L[0],y);ctx.lineTo(L[1],y)}ctx.moveTo(R[0],y);ctx.lineTo(R[1],y)}}ctx.stroke()},
   page(ctx,pg){const b=PAGE.box;ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE.w,Ink.pageH(pg));
     ctx.fillStyle='#17211d';ctx.textBaseline='alphabetic';ctx.font='800 78px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText(pg.no||'',36,98);
     const w=ctx.measureText(pg.no||'').width;ctx.font='700 30px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText('번',44+w,98);

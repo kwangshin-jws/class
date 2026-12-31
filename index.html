@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>풀이교실</title>
+<title>JW LiveNote</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -36,7 +36,8 @@ h1,h2,h3,p{margin:0}
 .main{flex:1;min-height:0;position:relative;overflow:auto}
 /* 첫 화면 */
 .gate{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--g)}
-.gate{align-content:center;gap:36px}.gpic{width:min(420px,100%);border-radius:18px;display:block;object-fit:cover;max-height:46vh}.gpic.wide{width:min(560px,100%)}.gpic.def{aspect-ratio:876/490;object-position:50% 100%}
+.gate{align-content:center;gap:36px}.gpic{width:min(560px,100%);aspect-ratio:876/490;border-radius:18px;overflow:hidden;flex:none;background:rgba(128,128,128,.25)}.gpic img{width:100%;height:100%;display:block;object-fit:cover;-webkit-user-drag:none;pointer-events:none}.gpic.ed{width:100%;border-radius:12px;cursor:grab;touch-action:none}.gpic.ed:active{cursor:grabbing}
+.brand{font-weight:750;font-size:17px;color:var(--gd)}.card h2.brand{font-size:30px;color:var(--ink)}
 .card{background:#fff;border-radius:18px;padding:28px;width:min(420px,100%);display:grid;gap:14px}
 .card h2{font-size:32px;line-height:1.1;font-weight:800}
 /* 교실 */
@@ -83,7 +84,7 @@ h1,h2,h3,p{margin:0}
 .more,.less{position:absolute;z-index:4;display:none;white-space:nowrap}.more{transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.16);border-style:dashed;border-color:#8b9791}.less{transform:translateX(-100%);min-height:38px;font-size:14px;padding:0 10px}
 .ov.see{background:transparent}.ov.see .dlg{box-shadow:0 8px 44px rgba(13,24,20,.45)}
 .pad button.on{background:#e00000;color:#fff;border-color:#e00000}
-.gprev{width:100%;border-radius:12px;display:block;max-height:240px;object-fit:contain}
+.mini{display:block;width:150px;height:212px;border:1px solid var(--line);border-radius:6px;cursor:crosshair;touch-action:none;flex:none}.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 14px;max-height:34vh;overflow:auto}.names span{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e8edea;padding:6px 0;font-variant-numeric:tabular-nums}
 /* 모아보기 */
 .mon{position:absolute;inset:0;display:flex;flex-direction:column}
 .grid{flex:1;min-height:0;overflow:auto;display:grid;gap:10px;padding:10px;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:calc((100% - (var(--rows) - 1)*10px)/var(--rows));align-content:start}
@@ -171,7 +172,7 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 @container app (max-width:760px){.auto .bd{flex-direction:column}.auto .side{width:100%;max-height:44%;border:0;border-top:1px solid var(--line);padding:12px 14px;gap:8px}}
 /* 창과 알림 */
 .ov{position:absolute;inset:0;background:rgba(13,24,20,.55);display:grid;place-items:center;z-index:20;padding:14px}
-.dlg{background:#fff;border-radius:18px;padding:22px;width:min(500px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}.dlg h2{font-size:22px;line-height:1.25}
+.dlg{background:#fff;border-radius:18px;padding:22px;width:min(500px,100%);max-height:100%;overflow:auto;display:grid;grid-auto-rows:max-content;gap:14px}.dlg h2{font-size:22px;line-height:1.25}
 .dlg .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .fld{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;border-bottom:1px solid #e8edea;padding-bottom:6px}.fld .inp{width:130px;height:44px}.fld .inp.w{width:210px}
 .toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;z-index:30;max-width:90%;text-align:center}
@@ -186,5 +187,5 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 @media(max-width:900px){.demo>header p{display:none}.demo>header .seg{flex:1}.panes{padding:0;gap:0}.panes>div{border-radius:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="root" style="height:100%"></div>
-<script src="config.js?v=2701010112"></script><script src="vendor.js?v=2701010112"></script><script src="board.js?v=2701010112"></script><script src="data.js?v=2701010112"></script><script src="auto.js?v=2701010112"></script><script src="stamp.js?v=2701010112"></script><script src="export.js?v=2701010112"></script><script src="photo.js?v=2701010112"></script><script src="app.js?v=2701010112"></script><script src="main.js?v=2701010112"></script>
+<script src="config.js?v=2701010220"></script><script src="vendor.js?v=2701010220"></script><script src="board.js?v=2701010220"></script><script src="data.js?v=2701010220"></script><script src="auto.js?v=2701010220"></script><script src="stamp.js?v=2701010220"></script><script src="export.js?v=2701010220"></script><script src="photo.js?v=2701010220"></script><script src="app.js?v=2701010220"></script><script src="main.js?v=2701010220"></script>
 </body></html>
