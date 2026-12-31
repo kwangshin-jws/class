@@ -36,6 +36,7 @@ h1,h2,h3,p{margin:0}
 .main{flex:1;min-height:0;position:relative;overflow:auto}
 /* 첫 화면 */
 .gate{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--g)}
+.gate{align-content:center;gap:36px}.gpic{width:min(420px,100%);border-radius:18px;display:block;object-fit:cover;max-height:46vh}.gpic.wide{width:min(560px,100%)}.gpic.def{aspect-ratio:876/490;object-position:50% 100%}
 .card{background:#fff;border-radius:18px;padding:28px;width:min(420px,100%);display:grid;gap:14px}
 .card h2{font-size:32px;line-height:1.1;font-weight:800}
 /* 교실 */
@@ -71,6 +72,18 @@ h1,h2,h3,p{margin:0}
 .sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:650;font-size:14px}
 .sw i{width:40px;height:24px;border-radius:12px;background:#b3beb8;position:relative;transition:.15s;flex:none}.sw i::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
 .sw[aria-checked=true] i{background:var(--ok)}.sw[aria-checked=true] i::after{left:19px}
+.pcard .f .sw{white-space:nowrap}.ansb{min-width:44px;height:44px;border-radius:10px;font-size:25px;font-weight:700;line-height:1;color:#e03131}.ansb:hover{background:rgba(23,33,29,.08)}
+.solbar b{min-width:32px}
+/* OMR 카드 */
+.omr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 18px;border:2px solid #e58aa0;border-radius:10px;padding:8px 10px;max-height:50vh;overflow:auto;background:#fffafb}
+.omr>div{display:flex;align-items:center;gap:4px;border-bottom:1px solid #f3cdd6;min-height:46px}.omr>div>b{width:38px;text-align:center;font-variant-numeric:tabular-nums;color:#b8405c;flex:none}
+.omr button{flex:1;height:42px;display:grid;place-items:center}.omr button i{font-style:normal;width:22px;height:33px;border-radius:11px;border:1.6px solid #d9667f;color:#c94f6b;font-size:14px;font-weight:700;display:grid;place-items:center;background:#fff}.omr button:hover i{border-color:#17211d}.omr button.on i{background:#17211d;border-color:#17211d;color:#17211d}
+.picks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.picks button{height:56px;border-radius:12px;border:1px solid var(--line);font-size:28px;line-height:1}.picks button.on{background:var(--ink);color:#fff}
+/* 이어 쓰기 */
+.more,.less{position:absolute;z-index:4;display:none;white-space:nowrap}.more{transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.16);border-style:dashed;border-color:#8b9791}.less{transform:translateX(-100%);min-height:38px;font-size:14px;padding:0 10px}
+.ov.see{background:transparent}.ov.see .dlg{box-shadow:0 8px 44px rgba(13,24,20,.45)}
+.pad button.on{background:#e00000;color:#fff;border-color:#e00000}
+.gprev{width:100%;border-radius:12px;display:block;max-height:240px;object-fit:contain}
 /* 모아보기 */
 .mon{position:absolute;inset:0;display:flex;flex-direction:column}
 .grid{flex:1;min-height:0;overflow:auto;display:grid;gap:10px;padding:10px;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:calc((100% - (var(--rows) - 1)*10px)/var(--rows));align-content:start}
@@ -148,6 +161,7 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 /* 자동 인식 */
 .auto-row{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:4px 14px;flex-wrap:wrap}
 .auto{position:absolute;inset:0;z-index:18;background:var(--bg);display:flex;flex-direction:column}
+.ov~.auto{z-index:22}
 .auto .bd{flex:1;min-height:0;display:flex}.auto .stage{flex:1;position:relative;overflow:hidden;background:#cfd7d2}
 .auto .pgv{position:absolute;touch-action:none;cursor:crosshair;box-shadow:0 2px 14px rgba(23,33,29,.25);background:#fff}.auto .pgv canvas{width:100%;height:100%;display:block}
 .auto .bx{position:absolute;border:2.5px solid var(--blue);background:rgba(47,111,222,.08);border-radius:4px;cursor:pointer}.auto .bx b{position:absolute;right:100%;margin-right:9px;white-space:nowrap;top:-2.5px;background:var(--blue);color:#fff;font-size:14px;line-height:1;padding:5px 8px;border-radius:5px}
@@ -172,5 +186,5 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 @media(max-width:900px){.demo>header p{display:none}.demo>header .seg{flex:1}.panes{padding:0;gap:0}.panes>div{border-radius:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="root" style="height:100%"></div>
-<script src="config.js?v=2612310056"></script><script src="vendor.js?v=2612310056"></script><script src="board.js?v=2612310056"></script><script src="data.js?v=2612310056"></script><script src="auto.js?v=2612310056"></script><script src="stamp.js?v=2612310056"></script><script src="export.js?v=2612310056"></script><script src="photo.js?v=2612310056"></script><script src="app.js?v=2612310056"></script><script src="main.js?v=2612310056"></script>
+<script src="config.js?v=2701010112"></script><script src="vendor.js?v=2701010112"></script><script src="board.js?v=2701010112"></script><script src="data.js?v=2701010112"></script><script src="auto.js?v=2701010112"></script><script src="stamp.js?v=2701010112"></script><script src="export.js?v=2701010112"></script><script src="photo.js?v=2701010112"></script><script src="app.js?v=2701010112"></script><script src="main.js?v=2701010112"></script>
 </body></html>
