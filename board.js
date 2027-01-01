@@ -13,6 +13,7 @@ const Ink={theme:'#1e4d40',
     for(let i=0;i<n;i++){const w=wd(P[i][2]),e=i<n-1?mid(P[i],P[i+1]):P[i];if(!c||c.w!==w)R.push(c={w,d:[[at[0],at[1]]]});c.d.push([P[i][0],P[i][1],e[0],e[1]]);at=e}
     return o.runs=R},
   draw(ctx,o){if(o.t==='S')return Stamp.draw(ctx,o);ctx.strokeStyle=o.c;ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=Ink.alpha(o);for(const r of Ink.runs(o)){if(!r.p){r.p=new Path2D();r.p.moveTo(...r.d[0]);for(let i=1;i<r.d.length;i++)r.p.quadraticCurveTo(...r.d[i])}ctx.lineWidth=r.w;ctx.stroke(r.p)}ctx.globalAlpha=1},
+  stampAt:(M,p)=>Ink.sorted(M).reverse().find(([,s])=>s.t==='S'&&Math.abs(s.x-p[0])<s.w*.5&&Math.abs(s.y-p[1])<s.w*(s.n===5?.38:.5))?.[0],
   sorted(map){return [...map.entries()].sort((a,b)=>a[0]<b[0]?-1:1)},
   /* 학생이 고른 번호(_mc)와 이어 붙인 종이 수(_pg)는 필기와 같은 자리에 저장함 */
   meta(pg,id,v){if(id!=='_mc'&&id!=='_pg')return false;const n=parseInt((v||'').split('|')[1])||0;if(id==='_mc')pg.pick=n>=1&&n<=5?n:0;else pg.ex=Math.max(0,Math.min(Ink.MAXP,n));return true},
@@ -77,12 +78,21 @@ function Board(el,o={}){
     if(cur){cur.runs=null;Ink.draw(b,cur)}
     if(mode==='erase'&&last){b.strokeStyle='#17211d';b.lineWidth=1.2/T.s;b.beginPath();b.arc(last[0],last[1],er(),0,7);b.stroke()}
     if(lasso&&lasso.length>1){b.strokeStyle='#2f6fde';b.lineWidth=1.6/T.s;b.setLineDash([6/T.s,5/T.s]);b.beginPath();lasso.forEach((p,i)=>i?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke();b.setLineDash([])}
-    if(T.sel){const dx=drag?.dx||0,dy=drag?.dy||0;if(drag){b.save();b.translate(dx,dy);for(const id of T.sel){const s=T.strokes.get(id);s&&Ink.draw(b,s)}b.restore()}
-      const q=T.selBox();if(q){b.strokeStyle='#2f6fde';b.fillStyle='rgba(47,111,222,.07)';b.lineWidth=1.5/T.s;b.setLineDash([6/T.s,4/T.s]);b.beginPath();b.rect(q[0]+dx,q[1]+dy,q[2]-q[0],q[3]-q[1]);b.fill();b.stroke();b.setLineDash([])}}
+    if(T.sel){const dx=drag?.dx||0,dy=drag?.dy||0;if(drag){b.save();b.translate(dx,dy);for(const id of T.sel){const s=T.strokes.get(id);s&&Ink.draw(b,drag.w?{...s,w:drag.w}:s)}b.restore()}
+      let q=T.selBox();const ss=stW();if(q&&drag?.w){const z=drag.w/2+8;q=[ss.x-z,ss.y-z,ss.x+z,ss.y+z]}if(q){b.strokeStyle='#2f6fde';b.fillStyle='rgba(47,111,222,.07)';b.lineWidth=1.5/T.s;b.setLineDash([6/T.s,4/T.s]);b.beginPath();b.rect(q[0]+dx,q[1]+dy,q[2]-q[0],q[3]-q[1]);b.fill();b.stroke();b.setLineDash([]);if(ss){b.fillStyle='#fff';b.lineWidth=2/T.s;for(const [x,y] of [[q[0],q[1]],[q[2],q[1]],[q[0],q[3]],[q[2],q[3]]]){b.beginPath();b.arc(x+dx,y+dy,8/T.s,0,7);b.fill();b.stroke()}}}}
     if(T.phEdit&&T.pg.photo){const q=phBox(),r=9/T.s;b.strokeStyle='#2f6fde';b.lineWidth=2/T.s;b.strokeRect(...q);for(const [x,y] of corners(q)){b.fillStyle='#fff';b.beginPath();b.arc(x,y,r,0,7);b.fill();b.stroke()}}
     o.onView?.()}
   /* 사진 편집: 길게 누르면 시작, 옮기기와 크기 조절 */
   const ver=v=>v?.split('|')[1],phBox=()=>T.pg.photo?Ink.photoBox(T.pg.photo,T.phTmp||T.pg.phv):null,corners=q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0],q[1]+q[3]],[q[0]+q[2],q[1]+q[3]]],inBox=(p,q)=>q&&p[0]>q[0]&&p[0]<q[0]+q[2]&&p[1]>q[1]&&p[1]<q[1]+q[3];let hold=0,holdAt=null,ps=null,tapP=null;
+  /* 도장 옮기기(선생님): 길게 누르면 잡히고, 끌어서 옮기거나 지움 */
+  const hitS=p=>o.stampEdit&&Ink.stampAt(T.strokes,p);
+  T.editStamp=id=>{const v=id&&T.strokes.has(id)?id:null;if(!v&&!T.stEdit)return false;T.stEdit=!!v;T.sel=v?new Set([v]):null;T.pasteAt=null;ask(3);o.onChange?.();return true};
+  /* 모서리를 끌면 가운데를 그대로 두고 크기만 바뀜 */
+  const stW=()=>{const s=T.stEdit&&T.sel&&T.strokes.get([...T.sel][0]);return s?.t==='S'?s:null},stCor=p=>{const s=stW(),q=s&&T.selBox();if(!q)return false;const r=Math.max(12,Math.min(26,s.w*T.s*.35));return [[q[0],q[1]],[q[2],q[1]],[q[0],q[3]],[q[2],q[3]]].some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<r)};
+  T.stampN=()=>stW()?.n||0;
+  /* 다른 도장으로 바꾸기. 자동 채점 도장은 직접 찍은 것으로 바뀌어 다시 채점해도 그대로 남음 */
+  T.swapStamp=n=>{const s=stW(),id=s&&[...T.sel][0];if(!s||s.n===n)return;const to=id==='auto'?Ink.id():id,ch={[to]:mod(s,()=>({n}))};if(to!==id)ch[id]=null;apply(ch);T.sel=new Set([to]);T.stEdit=true;ask(3);o.onChange?.()};
+  T.dropStamp=()=>{T.stEdit=false;T.del();o.onChange?.()};
   T.editPhoto=v=>{v=!!(v&&T.pg.photo&&!T.locked&&!o.readonly);if(v===T.phEdit)return;T.phEdit=v;T.phTmp=null;T.sel=null;T.pasteAt=null;ask(3);o.onChange?.()};
   T.phScreen=()=>{const q=T.phEdit&&phBox();return q&&!ps?{x:(q[0]+q[2]/2)*T.s+T.x,y:q[1]*T.s+T.y,b:(q[1]+q[3])*T.s+T.y}:null};
   T.dropPhoto=()=>{T.editPhoto(false);apply({_photo:null})};T.resetPhoto=()=>{T.phTmp=null;apply({_photo:'P|'+ver(T.pg.phv)})};
@@ -105,7 +115,7 @@ function Board(el,o={}){
   const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;const first=!W,k=w/(W||w);W=w;H=h;D=Math.min(2.5,window.devicePixelRatio||1);for(const c of [A,B]){c.width=w*D;c.height=h*D}
     if(first||o.onSize)first&&T.fit(),o.onSize?.();else{T.s*=k;T.x*=k;T.y*=k;clamp()}base();live()});ro.observe(el);
   T.destroy=()=>{gl=null;clearTimeout(hold);for(const k in T.F)T.F[k].stop();ro.disconnect();cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',ub)};
-  T.load=(pg,strokes,hist,other)=>{T.cancel();gl=null;T.phEdit=false;T.phTmp=null;T.pasteAt=null;T.anim=false;for(const k in T.F)T.F[k].clear();T.pg=pg;T.strokes=strokes;T.other=other||new Map();T.hist=hist||{u:[],r:[]};T.sel=null;ask(3);o.onChange?.()};
+  T.load=(pg,strokes,hist,other)=>{T.cancel();gl=null;T.phEdit=false;T.stEdit=false;T.phTmp=null;T.pasteAt=null;T.anim=false;for(const k in T.F)T.F[k].clear();T.pg=pg;T.strokes=strokes;T.other=other||new Map();T.hist=hist||{u:[],r:[]};T.sel=null;ask(3);o.onChange?.()};
   T.cancel=()=>{if(T.lv){T.lv=false;o.onLive?.(null)}cur=null;lasso=null;work=null;drag=null;mode='';pid=null;last=null;ps=null;tapP=null;T.phTmp=null;clearTimeout(hold)};
   T.remote=(id,v)=>{const c=T.strokes.get(id);if(v==null){if(!c)return;T.strokes.delete(id);T.sel?.delete(id)}else{if(c?.v===v)return;const s=Ink.dec(v);if(!s)return;const nw=!c;T.strokes.set(id,s);nw&&flow('s').fin(id,s,T.anim)}ask(3)};
   /* 상대방(학생↔선생님) 획: 내 지우개와 올가미에는 걸리지 않음 */
@@ -122,7 +132,7 @@ function Board(el,o={}){
   T.lastPage=()=>{const n=T.pg.ex||0,a=PAGE.h*n,b=a+PAGE.h,on=M=>[...M.values()].filter(s=>(s.bb[1]+s.bb[3])/2>=a&&(s.bb[1]+s.bb[3])/2<b).length;return {n,ink:on(T.strokes),mark:on(T.other)}};
   T.dropPage=()=>{const n=T.pg.ex||0;if(T.locked||!n)return;T.editPhoto(false);const a=PAGE.h*n,b=a+PAGE.h,ch={_pg:n>1?'N|'+(n-1):null};for(const [i,s] of T.strokes){const m=(s.bb[1]+s.bb[3])/2;if(m>=b)ch[i]=mod(s,s=>({pts:s.pts.map(p=>[p[0],p[1]-PAGE.h,p[2]])}));else if(m>=a)ch[i]=null}const q=phBox();if(q&&q[1]+q[3]>a)ch._photo='P|'+ver(T.pg.phv);apply(ch)};
   T.clear=()=>{const c={};for(const id of T.strokes.keys())c[id]=null;T.sel=null;apply(c)};
-  T.desel=()=>{T.sel=null;T.pasteAt=null;T.editPhoto(false);ask(2);o.onChange?.()};
+  T.desel=()=>{T.sel=null;T.stEdit=false;T.pasteAt=null;T.editPhoto(false);ask(2);o.onChange?.()};
   T.copy=()=>{if(!T.sel?.size)return;Board.clip=Ink.sorted(T.strokes).filter(([i])=>T.sel.has(i)).map(([,s])=>s.v);Board.clipPg=T.pg.key;Board.clipN=0;o.onChange?.()};
   T.del=()=>{if(!T.sel?.size)return;const c={};for(const i of T.sel)c[i]=null;T.sel=null;apply(c)};
   T.cut=()=>{const q=T.selBox();if(!q)return;T.copy();T.del();T.pasteAt=[(q[0]+q[2])/2,(q[1]+q[3])/2];ask(2);o.onChange?.()};
@@ -145,18 +155,22 @@ function Board(el,o={}){
     if(Math.hypot(x-l[0],y-l[1])*T.s>=1.1)cur.pts.push(lim([x,y,w]))};
   const lim=p=>[Math.max(0,Math.min(PAGE.w,p[0])),Math.max(0,Math.min(PH(),p[1])),p[2]];
   const finger=()=>T.tool.finger==='on'||(T.tool.finger==='auto'&&!penSeen);
-  B.addEventListener('pointerdown',e=>{e.preventDefault();rect=el.getBoundingClientRect();const shut=o.onTouch?.();
+  B.addEventListener('pointerdown',e=>{e.preventDefault();rect=el.getBoundingClientRect();
+    /* 앞선 터치가 끝난 신호를 못 받았으면 남은 흔적을 지움 */
+    if(e.pointerId===pid||(e.pointerType==='touch'&&e.isPrimary&&pid!==null&&!wasPen))T.cancel();if(e.pointerType==='touch'&&e.isPrimary){touches.clear();pinch=null}const shut=o.onTouch?.();
     if(e.pointerType==='pen'){penSeen=true;wasPen=1;touches.clear();pinch=null}
     if(e.pointerType==='touch'){if(pid!==null&&wasPen)return;touches.set(e.pointerId,[e.clientX,e.clientY]);B.setPointerCapture(e.pointerId);
       if(touches.size===2){T.cancel();ask(3);const [p,q]=[...touches.values()];pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1])||1,s:T.s,c:[(p[0]+q[0])/2,(p[1]+q[1])/2]};return}
       if(touches.size>2)return}
     if(pid!==null)return;gl=null;B.setPointerCapture(e.pointerId);pid=e.pointerId;wasPen=e.pointerType==='pen';const p=pos(e);let t=T.tool.t;clearTimeout(hold);
+    if(o.stampEdit&&e.button===0){const on=T.stEdit&&T.selBox(),grabS=()=>{mode='move';drag={sx:p[0],sy:p[1],dx:0,dy:0};ask(3)},k=hitS(p);if(on){if(stCor(p)){const s=stW();mode='size';drag={dx:0,dy:0,w:s.w,w0:s.w,d0:Math.hypot(p[0]-s.x,p[1]-s.y)||1};ask(3);return}if(p[0]>on[0]&&p[0]<on[2]&&p[1]>on[1]&&p[1]<on[3])return grabS();T.editStamp(null);if(k){T.editStamp(k);return grabS()}mode='pan';last=[e.clientX,e.clientY];return}
+      if(k){const id=pid;holdAt=[e.clientX,e.clientY];hold=setTimeout(()=>{if(pid!==id||touches.size>1||!T.strokes.has(k))return;T.cancel();pid=id;T.editStamp(k);grabS();navigator.vibrate?.(15)},450)}}
     if(o.tapping?.()){mode='pan';last=[e.clientX,e.clientY];tapP=[p,e.clientX,e.clientY];return}
     if(o.picks&&!T.locked&&e.button===0&&!T.phEdit){const k=Ink.pickAt(T.pg,p);if(k){mode='pick';pk=[k,e.clientX,e.clientY];return}}
     if(T.phEdit){const q=phBox();if(corners(q).some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<26)||inBox(p,q)){grab(p);ask(2);return}T.editPhoto(false);mode='';return}
     if(T.pasteAt){T.pasteAt=null;ask(2);o.onChange?.()}
     if(!wasPen&&!o.readonly&&!T.locked&&e.button===0&&inBox(p,phBox())){const X=e.clientX,Y=e.clientY,id=pid;holdAt=[X,Y];hold=setTimeout(()=>{if(pid!==id||touches.size>1)return;T.cancel();pid=id;T.editPhoto(true);grab(p,true);navigator.vibrate?.(15)},480)}if(e.pointerType==='pen'&&(e.buttons&32))t='eraser';
-    if(o.readonly||T.locked||t==='hand'||space||e.button===1||(e.pointerType==='touch'&&!finger())){if(e.pointerType==='touch'&&!penSeen&&!o.readonly&&!T.locked&&t!=='hand'&&!inBox(p,phBox()))o.onFinger?.();mode='pan';last=[e.clientX,e.clientY];return}
+    if(o.readonly||T.locked||t==='hand'||space||e.button===1||e.button===2||(e.pointerType==='touch'&&!finger())){if(e.pointerType==='touch'&&!penSeen&&!o.readonly&&!T.locked&&t!=='hand'&&!inBox(p,phBox()))o.onFinger?.();mode='pan';last=[e.clientX,e.clientY];return}
     if(t==='eraser'){mode='erase';work=new Map(T.strokes);last=p;T.sel=null;eraseSeg(p,p);ask(2);return}
     if(t==='lasso'){const q=T.selBox();if(q&&p[0]>q[0]&&p[0]<q[2]&&p[1]>q[1]&&p[1]<q[3]){mode='move';drag={sx:p[0],sy:p[1],dx:0,dy:0};ask(3);return}T.sel=null;mode='lasso';lasso=[p];o.onChange?.();ask(2);return}
     if(p[0]<0||p[1]<0||p[0]>PAGE.w||p[1]>PH()){mode='pan';last=[e.clientX,e.clientY];return}
@@ -171,6 +185,7 @@ function Board(el,o={}){
       if(mode==='draw'){add(p);if(cur.pts.length>2500)return up(e)}
       else if(mode==='erase'){eraseSeg(last,p);last=p}
       else if(mode==='lasso')lasso.push(p);
+      else if(mode==='size'){const s=stW();if(s)drag.w=Math.round(Math.max(60,Math.min(600,drag.w0*Math.hypot(p[0]-s.x,p[1]-s.y)/drag.d0)))}
       else if(mode==='move'){drag.dx=p[0]-drag.sx;drag.dy=p[1]-drag.sy}}
     if(mode==='draw')emit();ask(2)});
   function up(e){touches.delete(e.pointerId);if(e.pointerId===pid||touches.size)clearTimeout(hold);if(pinch){if(touches.size<2)pinch=null;if(!touches.size)pid=null;return}if(e.pointerId!==pid)return;pid=null;const m=mode;mode='';if(tapP){const q=tapP;tapP=null;if(e.type==='pointerup'&&Math.hypot(e.clientX-q[1],e.clientY-q[2])<8&&q[0][0]>=0&&q[0][0]<=PAGE.w&&q[0][1]>=0&&q[0][1]<=PH())o.onTap(q[0]);ask(3);return}if(m==='pick'){if(e.type==='pointerup'&&Math.hypot(e.clientX-pk[1],e.clientY-pk[2])<22)apply({_mc:T.pg.pick===pk[0]?null:'M|'+pk[0]});return}if(m==='photo'){ps=null;const v=T.phTmp;if(v)apply({_photo:v});ask(3);o.onChange?.();return}
@@ -178,6 +193,7 @@ function Board(el,o={}){
     if(m==='draw'){const s=cur;cur=null;if(s.end&&(T.tool.sm??0)>0){const l=s.pts.at(-1),q=lim(s.end);if(Math.hypot(q[0]-l[0],q[1]-l[1])>.6)s.pts.push([q[0],q[1],l[2]])}if(s.pts.length===1&&s.shut){ask(3);return}if(s.pts.length===1)s.pts.push([s.pts[0][0]+.5,s.pts[0][1],s.pts[0][2]]);apply({[s.id]:Ink.enc(s)})}
     else if(m==='erase'){const ch={};for(const id of T.strokes.keys())if(!work.has(id))ch[id]=null;for(const [id,s] of work)if(!T.strokes.has(id))ch[id]=s.v;work=null;last=null;apply(ch)}
     else if(m==='lasso'){const P=lasso;lasso=null;const S=new Set();if(P.length>4)for(const [id,s] of T.strokes){const n=s.pts.filter(p=>inPoly(p[0],p[1],P)).length;if(n>s.pts.length*.5)S.add(id)}T.sel=S.size?S:null;if(!T.sel&&Board.clip?.length&&P.every(p=>Math.hypot(p[0]-P[0][0],p[1]-P[0][1])*T.s<8))T.pasteAt=[P[0][0],P[0][1]];o.onChange?.()}
+    else if(m==='size'){const w=drag.w,s=stW();drag=null;if(s&&w!==s.w)apply({[[...T.sel][0]]:mod(s,()=>({w}))});o.onChange?.()}
     else if(m==='move'){const {dx,dy}=drag;drag=null;if(Math.hypot(dx,dy)>1){const ch={};for(const i of T.sel){const s=T.strokes.get(i);s&&(ch[i]=mod(s,s=>({pts:s.pts.map(p=>[p[0]+dx,p[1]+dy,p[2]])})))}apply(ch)}o.onChange?.()}
     ask(3)}
   B.addEventListener('pointerup',up);B.addEventListener('pointercancel',up);
@@ -186,7 +202,7 @@ function Board(el,o={}){
   el.addEventListener('wheel',e=>{e.preventDefault();gl=null;o.onUser?.();const r=el.getBoundingClientRect();if(e.ctrlKey||e.metaKey)T.zoomAt(T.s*Math.exp(-e.deltaY*.0022),e.clientX-r.left,e.clientY-r.top);else{T.x-=e.shiftKey?e.deltaY:e.deltaX;T.y-=e.shiftKey?0:e.deltaY;clamp();ask(3)}},{passive:false});
   const typing=e=>/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   const kd=e=>{if(typing(e)||!el.offsetParent||(o.active&&!o.active()))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;
-    if(e.key===' '&&e.target===document.body){space=true;e.preventDefault()}if(o.readonly||T.locked)return;
+    if(e.key===' '&&e.target===document.body){space=true;e.preventDefault()}if(T.stEdit&&(k==='delete'||k==='backspace')){e.preventDefault();return T.dropStamp()}if(o.readonly||T.locked)return;
     if(c&&k==='z'){e.preventDefault();e.shiftKey?T.redo():T.undo()}else if(c&&k==='y'){e.preventDefault();T.redo()}
     else if(c&&k==='c'&&T.sel)T.copy();else if(c&&k==='x'&&T.sel)T.cut();else if(c&&k==='v')T.paste();
     else if((k==='delete'||k==='backspace')&&T.phEdit){e.preventDefault();T.dropPhoto()}else if(k==='escape'&&T.phEdit)T.editPhoto(false);
