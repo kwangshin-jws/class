@@ -3,9 +3,13 @@ const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452},rule:{on:true,v:true,c:'#dfe4e1
 /* 필기도구 기본값. 설정에서 바꿀 수 있음 */
 const TOOL={t:'pen',c:'#17211d',s:4,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w'};
 const Ink={theme:'#1e4d40',
-  enc(s){if(s.t==='S')return ['S',s.n,Math.round(s.pts[0][0]),Math.round(s.pts[0][1]),Math.round(s.w),s.rot,s.op,s.a,s.b,...(s.f?['1']:[])].join('|');let px=0,py=0;const d=s.pts.map(([x,y,p])=>{const X=Math.round(x*2),Y=Math.round(y*2);const r=(X-px).toString(36)+','+(Y-py).toString(36)+','+(10+Math.round((p??.5)*89));px=X;py=Y;return r}).join(' ');return [s.t,s.c,s.s,d].join('|')},
-  dec(v){if(v&&v[0]==='S'){const a=v.split('|'),[n,x,y,w,rot,op]=a.slice(1,7).map(Number);if(![n,x,y,w,rot,op].every(isFinite)||w<10||w>1000)return null;return {v,t:'S',n,x,y,w,rot,op,a:(a[7]||'').slice(0,5),b:(a[8]||'').slice(0,5),f:a[9]==='1',c:'#ff0000',s:w*.7,pts:[[x,y,.5]],bb:[x-w/2,y-w/2,x+w/2,y+w/2]}}try{const [t,c,s,d]=v.split('|');let x=0,y=0;const pts=d.split(' ').map(k=>{const a=k.split(',');x+=parseInt(a[0],36);y+=parseInt(a[1],36);const n=+a[2];return [x/2,y/2,n>9?(n-10)/89:n/9]});
-    if(pts.some(p=>!isFinite(p[0]+p[1])))return null;return Ink.fin({v,t,c:/^#[0-9a-f]{6}$/i.test(c)?c:'#111111',s:Math.min(80,Math.max(.5,+s||3)),pts})}catch{return null}},
+  /* 획 좌표는 1/100칸까지 저장('*'로 시작). 긋는 중에도 같은 눈금에 맞춰, 펜을 떼어도 모양이 그대로임.
+     예전 획은 1/2칸 눈금이라 잔물결이 있어서, 읽을 때 촘촘한 점만 살짝 고르게 폄 */
+  Q:100,snap:([x,y,p])=>[Math.round(x*100)/100,Math.round(y*100)/100,Math.round((p??.5)*89)/89],
+  calm(P){const n=P.length;if(n<4)return P;let L=P;for(let k=0;k<2;k++)L=L.map((p,i)=>{if(!i||i===n-1)return p;const a=L[i-1],b=L[i+1];return Math.hypot(p[0]-a[0],p[1]-a[1])>4||Math.hypot(p[0]-b[0],p[1]-b[1])>4?p:[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4,p[2]]});return L},
+  enc(s){if(s.t==='S')return ['S',s.n,Math.round(s.pts[0][0]),Math.round(s.pts[0][1]),Math.round(s.w),s.rot,s.op,s.a,s.b,...(s.f?['1']:[])].join('|');let px=0,py=0;const d=s.pts.map(([x,y,p])=>{const X=Math.round(x*Ink.Q),Y=Math.round(y*Ink.Q);const r=(X-px).toString(36)+','+(Y-py).toString(36)+','+(10+Math.round((p??.5)*89));px=X;py=Y;return r}).join(' ');return [s.t,s.c,s.s,'*'+d].join('|')},
+  dec(v){if(v&&v[0]==='S'){const a=v.split('|'),[n,x,y,w,rot,op]=a.slice(1,7).map(Number);if(![n,x,y,w,rot,op].every(isFinite)||w<10||w>1000)return null;return {v,t:'S',n,x,y,w,rot,op,a:(a[7]||'').slice(0,5),b:(a[8]||'').slice(0,5),f:a[9]==='1',c:'#ff0000',s:w*.7,pts:[[x,y,.5]],bb:[x-w/2,y-w/2,x+w/2,y+w/2]}}try{const [t,c,s,d]=v.split('|');let x=0,y=0;const fine=d[0]==='*',z=fine?Ink.Q:2;let pts=(fine?d.slice(1):d).split(' ').map(k=>{const a=k.split(',');x+=parseInt(a[0],36);y+=parseInt(a[1],36);const n=+a[2];return [x/z,y/z,n>9?(n-10)/89:n/9]});
+    if(pts.some(p=>!isFinite(p[0]+p[1])))return null;if(!fine)pts=Ink.calm(pts);return Ink.fin({v,t,c:/^#[0-9a-f]{6}$/i.test(c)?c:'#111111',s:Math.min(80,Math.max(.5,+s||3)),pts})}catch{return null}},
   fin(o){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of o.pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}o.bb=[a,b,c,d];return o},
   hi:o=>o.t[0]==='h',alpha:o=>Ink.hi(o)?(+o.t.slice(1)||32)/100:1,
   /* 가운데 선을 부드럽게 잇고, 굵기가 같은 구간끼리 묶어서 그림. 필압 .5가 기준 굵기라 마우스·손가락은 늘 일정함 */
@@ -86,9 +90,11 @@ function Board(el,o={}){
     const v=[-T.x/T.s,-T.y/T.s,(W-T.x)/T.s,(H-T.y)/T.s];
     const layer=(map,mine)=>{for(const [id,s] of Ink.sorted(map)){if((mine&&(wp?.S.has(id)||drag&&T.sel?.has(id)))||playing(id))continue;const q=s.bb,m=s.s;if(q[0]-m>v[2]||q[2]+m<v[0]||q[1]-m>v[3]||q[3]+m<v[1])continue;Ink.draw(a,s)}};
     if(o.otherUnder)layer(T.other);layer(work||T.strokes,true);if(!o.otherUnder&&!T.hideOther)layer(T.other);a.restore()}
+  /* 펜 끝까지 이은 점들: 긋는 중에도, 저장할 때도 똑같이 씀 */
+  const tail=s=>{const P=s.pts;if(!s.end||!((T.tool.sm??0)>0))return P;const l=P.at(-1),q=lim(s.end);return Math.hypot(q[0]-l[0],q[1]-l[1])>.6?[...P,Ink.snap([q[0],q[1],l[2]])]:P};
   function live(){b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);tf(b);
     if(!T.hideOther)for(const k in T.F)T.F[k].draw(b);
-    if(cur){cur.runs=null;Ink.draw(b,cur)}
+    if(cur)Ink.draw(b,{...cur,runs:null,pts:tail(cur)})
     if(mode==='erase'&&last){b.strokeStyle='#17211d';b.lineWidth=1.2/T.s;b.beginPath();b.arc(last[0],last[1],er(),0,7);b.stroke()}
     if(lasso&&lasso.length>1){b.strokeStyle='#2f6fde';b.lineWidth=1.6/T.s;b.setLineDash([6/T.s,5/T.s]);b.beginPath();lasso.forEach((p,i)=>i?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke();b.setLineDash([])}
     if(T.sel){const dx=drag?.dx||0,dy=drag?.dy||0;if(drag){b.save();b.translate(dx,dy);for(const id of T.sel){const s=T.strokes.get(id);s&&Ink.draw(b,drag.w?{...s,w:drag.w}:s)}b.restore()}
@@ -176,8 +182,8 @@ function Board(el,o={}){
   /* 필압: 닿는 순간의 값은 기기마다 튀므로 버리고, 처음 몇 점은 같은 굵기로 맞춘 뒤 부드럽게 따라감 */
   const pmap=q=>Math.max(.06,Math.min(1,.5+(q-.3)*1.4*(T.tool.pr??50)/100));
   const add=p=>{const l=cur.pts.at(-1),k=1-.8*(T.tool.sm??0)/100;cur.end=p;const x=l[0]+(p[0]-l[0])*k,y=l[1]+(p[1]-l[1])*k;let w=.5;
-    if(p[2]>=0){const q=p[2]>0?p[2]:cur.q??.3;cur.n=(cur.n||0)+1;const early=cur.n<=6||performance.now()-cur.t0<50;cur.q=early||cur.q==null?q:cur.q+(q-cur.q)*.25;w=pmap(cur.q);if(early)for(const a of cur.pts)a[2]=w}
-    if(Math.hypot(x-l[0],y-l[1])*T.s>=1.1)cur.pts.push(lim([x,y,w]))};
+    if(p[2]>=0){const q=p[2]>0?p[2]:cur.q??.3;cur.n=(cur.n||0)+1;const early=cur.n<=6||performance.now()-cur.t0<50;cur.q=early||cur.q==null?q:cur.q+(q-cur.q)*.25;w=Math.round(pmap(cur.q)*89)/89;if(early)for(const a of cur.pts)a[2]=w}
+    if(Math.hypot(x-l[0],y-l[1])*T.s>=1.1)cur.pts.push(Ink.snap(lim([x,y,w])))};
   const lim=p=>[Math.max(0,Math.min(PAGE.w,p[0])),Math.max(0,Math.min(PH(),p[1])),p[2]];
   const finger=()=>T.tool.finger==='on'||(T.tool.finger==='auto'&&!penSeen);
   B.addEventListener('pointerdown',e=>{e.preventDefault();rect=el.getBoundingClientRect();
@@ -203,7 +209,7 @@ function Board(el,o={}){
     if(t==='eraser'){mode='erase';work=new Map(T.strokes);last=p;T.sel=null;eraseSeg(p,p);ask(2);return}
     if(t==='lasso'){const q=T.selBox();if(q&&p[0]>q[0]&&p[0]<q[2]&&p[1]>q[1]&&p[1]<q[3]){mode='move';drag={sx:p[0],sy:p[1],dx:0,dy:0};ask(3);return}T.sel=null;mode='lasso';lasso=[p];o.onChange?.();ask(2);return}
     if(p[0]<0||p[1]<0||p[0]>PAGE.w||p[1]>PH()){mode='pan';last=[e.clientX,e.clientY];return}
-    T.sel=null;mode='draw';lt=performance.now()-60;cur={id:Ink.id(),t0:performance.now(),shut,t:t==='hi'?'h'+(T.tool.ho||32):'p',c:T.tool.c,s:t==='hi'?T.tool.hs:T.tool.s,pts:[[p[0],p[1],.5]]};ask(2)});
+    T.sel=null;mode='draw';lt=performance.now()-60;cur={id:Ink.id(),t0:performance.now(),shut,t:t==='hi'?'h'+(T.tool.ho||32):'p',c:T.tool.c,s:t==='hi'?T.tool.hs:T.tool.s,pts:[Ink.snap([p[0],p[1],.5])]};ask(2)});
   B.addEventListener('pointermove',e=>{if(touches.has(e.pointerId)){touches.set(e.pointerId,[e.clientX,e.clientY]);
       if(pinch&&touches.size>=2){const [p,q]=[...touches.values()],c=[(p[0]+q[0])/2,(p[1]+q[1])/2];T.x+=c[0]-pinch.c[0];T.y+=c[1]-pinch.c[1];pinch.c=c;o.onUser?.();T.zoomAt(pinch.s*Math.hypot(p[0]-q[0],p[1]-q[1])/pinch.d,c[0]-rect.left,c[1]-rect.top);return}}
     if(e.pointerId!==pid)return;e.preventDefault();if(holdAt&&Math.hypot(e.clientX-holdAt[0],e.clientY-holdAt[1])>8){clearTimeout(hold);holdAt=null}
@@ -220,7 +226,7 @@ function Board(el,o={}){
     if(mode==='draw')emit();ask(2)});
   function up(e){touches.delete(e.pointerId);if(e.pointerId===pid||touches.size)clearTimeout(hold);if(pinch){if(touches.size<2)pinch=null;if(!touches.size)pid=null;return}if(e.pointerId!==pid)return;pid=null;const m=mode;mode='';if(m==='wipe'){const w=wp;wp=null;if(!w.mv&&!w.S.size&&e.type==='pointerup'){const i=Ink.stampAt(T.strokes,w.p);if(i)w.S.add(i);else o.onMiss?.()}if(w.S.size&&e.type==='pointerup')apply(Object.fromEntries([...w.S].map(i=>[i,null])));ask(3);return}if(tapP){const q=tapP;tapP=null;if(e.type==='pointerup'&&Math.hypot(e.clientX-q[1],e.clientY-q[2])<8&&q[0][0]>=0&&q[0][0]<=PAGE.w&&q[0][1]>=0&&q[0][1]<=PH())o.onTap(q[0]);ask(3);return}if(m==='pick'){if(e.type==='pointerup'&&Math.hypot(e.clientX-pk[1],e.clientY-pk[2])<22)apply({_mc:T.pg.pick===pk[0]?null:'M|'+pk[0]});return}if(m==='photo'){ps=null;const v=T.phTmp;if(v)apply({_photo:v});ask(3);o.onChange?.();return}
     if(e.type==='pointercancel'&&m!=='erase'){T.cancel();ask(3);return}
-    if(m==='draw'){const s=cur;cur=null;if(s.end&&(T.tool.sm??0)>0){const l=s.pts.at(-1),q=lim(s.end);if(Math.hypot(q[0]-l[0],q[1]-l[1])>.6)s.pts.push([q[0],q[1],l[2]])}if(s.pts.length===1&&s.shut){ask(3);return}if(s.pts.length===1)s.pts.push([s.pts[0][0]+.5,s.pts[0][1],s.pts[0][2]]);apply({[s.id]:Ink.enc(s)})}
+    if(m==='draw'){const s=cur;cur=null;s.pts=tail(s);if(s.pts.length===1&&s.shut){ask(3);return}if(s.pts.length===1)s.pts.push([s.pts[0][0]+.5,s.pts[0][1],s.pts[0][2]]);apply({[s.id]:Ink.enc(s)})}
     else if(m==='erase'){const ch={};for(const id of T.strokes.keys())if(!work.has(id))ch[id]=null;for(const [id,s] of work)if(!T.strokes.has(id))ch[id]=s.v;work=null;last=null;apply(ch)}
     else if(m==='lasso'){const P=lasso;lasso=null;const S=new Set();if(P.length>4)for(const [id,s] of T.strokes){const n=s.pts.filter(p=>inPoly(p[0],p[1],P)).length;if(n>s.pts.length*.5)S.add(id)}T.sel=S.size?S:null;if(!T.sel&&Board.clip?.length&&P.every(p=>Math.hypot(p[0]-P[0][0],p[1]-P[0][1])*T.s<8))T.pasteAt=[P[0][0],P[0][1]];o.onChange?.()}
     else if(m==='size'){const w=drag.w,s=stW();drag=null;if(s&&w!==s.w)apply({[[...T.sel][0]]:mod(s,()=>({w}))});o.onChange?.()}

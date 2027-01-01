@@ -6,7 +6,7 @@ const Paper={head:['1E4D40','FFFFFF'],
   /* 이어 붙인 종이가 있으면 A4 한 장씩 나눔. 해설은 마지막 장에 이어짐 */
   slices(p){if(p.raw)return [p];const q={...p};Ink.meta(q,'_mc',p.ink?._mc);Ink.meta(q,'_pg',p.ink?._pg);const n=q.ex,B=Ink.base(q),L=[...Paper.strokes(p.ink),...Paper.strokes(p.mark)];q.sol=p.sol&&L.some(k=>k.bb[3]>B+4)?p.sol:null;q.cut=true;const H=Ink.pageH(q);return Array.from({length:n+1},(_,k)=>{const y0=k*PAGE.h,hh=k<n?PAGE.h:H-y0;return {...q,y0,hh,L:L.filter(s=>s.bb[3]+s.s>y0&&s.bb[1]-s.s<y0+hh)}})},
   async pdf(pages,title,step){pages=pages.flatMap(Paper.slices);const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length},obj=(n,...x)=>{off[n]=len;put(n+' 0 obj\n');x.forEach(put);put('\nendobj\n')};
-    put('%PDF-1.4\n%');put(new Uint8Array([226,227,207,211,10]));const W=595.28,K=W/PAGE.w,f=v=>+v.toFixed(1);let n=4;const kids=[];
+    put('%PDF-1.4\n%');put(new Uint8Array([226,227,207,211,10]));const W=595.28,K=W/PAGE.w,f=v=>+v.toFixed(2);let n=4;const kids=[];
     const c=document.createElement('canvas'),x=c.getContext('2d');
     for(const [i,p] of pages.entries()){step?.(`${i+1} / ${pages.length}쪽 만드는 중`);const L=p.raw?[]:p.L,y0=p.y0||0,hh=p.hh||PAGE.h,pq=p.photo&&Ink.photoBox(p.photo,p.phv),pic=pq&&pq[1]<y0+hh&&pq[1]+pq[3]>y0?p.photo:null,st=L.filter(k=>k.t==='S'),flat=!!(pic&&st.length),sc=flat?2.4:1.5,H=hh*K;
       c.width=Math.round(PAGE.w*sc);c.height=Math.round(hh*sc);if(p.raw)x.drawImage(p.raw,0,0,c.width,c.height);else{x.setTransform(sc,0,0,sc,0,-y0*sc);Ink.page(x,{...p,photo:flat?pic:null});for(const k of st)Stamp.draw(x,k)}
