@@ -17,7 +17,7 @@ const HUES=['#3f7fd1','#d9633f','#4c9a63','#8a63c9','#c94f7c','#3a9aa6','#b98323
 const hue=s=>HUES[[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%HUES.length];
 /* 해설은 's'+문제id로 따로 저장되어, 공개 전에는 학생이 읽을 수 없음 */
 /* 버전: 새로 배포할 때마다 0.1씩 올림. 화면에는 모두 이 값이 나옴 */
-const VER='2.5',BRAND=`JW LiveNote (ver ${VER})`;
+const VER='2.6',BRAND=`JW LiveNote (ver ${VER})`;
 /* 지우개 모양 커서: 왼쪽 아래 모서리가 지우는 자리 */
 const ERASE=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g stroke="#17211d" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21L18 6l9 9-13 13H8l-5-5z" fill="#fff"/><path d="M3 21l6-6 9 9-4 4H8l-5-5z" fill="#ff9db0"/></g></svg>')}") 5 26, crosshair`;
 const sign=()=>h('div.sig',{},'Made by J.W.',h('span',{},'ver '+VER));
@@ -240,12 +240,12 @@ function Guest(outer,db,code,o={}){
 const ST={none:['시작 전',''],work:['푸는 중','work'],idle:['멈춤','idle'],sub:['제출','sub'],off:['연결 끊김','']};
 /* 처음 값: 선생님이 보내 준 설정(2026-12-31)을 기본으로 씀 */
 const MYTOOL={...TOOL,s:4,c:'#17211d'};
-const MON={cols:3,rows:1,fit:'follow',sort:'join',mode:'prob',bdw:6,bdc:'#dcdcdc',bst:true,bdi:'#ca5680',bds:'#4e875f',bda:'#4663ce',theme:THEME,npos:'top',sth:9,scd:'#ffd24a',scn:'#ff8a00',stw:16,scw:20,tilt:0,sop:95,spx:86,spy:8,score:true,stsum:'last',pgo:17,pgh:true,tgap:16,stn:['최고예요','○','△','/']};
+const MON={cols:3,rows:1,fit:'follow',sort:'join',mode:'prob',bdw:6,bdc:'#dcdcdc',bst:true,bdi:'#ca5680',bds:'#4e875f',bda:'#4663ce',theme:THEME,npos:'top',sth:9,scd:'#ffd24a',scn:'#ff8a00',stw:16,scw:20,tilt:0,sop:95,spx:86,spy:8,score:true,stsum:'last',pgo:17,pgh:true,tgap:16,lgap:24,stn:['최고예요','○','△','/']};
 function Teacher(root,db,o={}){
   root.className='app';let code=null,meta={},mem={},P=[],st={},share=null,un=[],tab='home',ui={},imgs={},tiles=new Map(),pid=null,single=null,clock=0;
   const pf=Object.assign({},MON,store.get('mon',{}));const R=()=>'rooms/'+code+'/';const fail=e=>{console.warn(e);toast(root,'저장하지 못했어요. 인터넷 연결을 확인해 주세요')};/* 채점 도장이 바뀌면 그 학생의 점수 도장도 따라 바뀜 */
   const up=(m,re)=>{const z=db.update(m).catch(fail),us=re===false?[]:Object.keys(m).filter(k=>m[k]==null||/^S\|[234]\|/.test(m[k])).map(k=>k.split('/')).filter(k=>k[2]==='mark'&&k.length===6).map(k=>k[4]);if(us.length)rescore(us,true);return z};
-  const gaps=()=>root.style.setProperty('--tg',pf.tgap+'px');
+  const gaps=(q=pf)=>{root.style.setProperty('--tg',q.tgap+'px');root.style.setProperty('--tl',q.lgap+'px')};
   const link=()=>location.href.split(/[?#]/)[0]+'?r='+code;
   let txt=null;const shot=Shots(db,R);
   let cfgS=null,cfgT=null,cfgB=null,A={};
@@ -276,7 +276,7 @@ function Teacher(root,db,o={}){
     un.push(db.value(r+'meta',m=>{if(!m)return;meta=m;applyMeta(m);tiles.forEach(t=>t.draw());draw()}),db.value(r+'share',v=>{share=v;shareBar();single?.info()}),db.value(r+'members',m=>{const was=mem;mem=m||{};for(const u in mem)if(mem[u].hand&&!was[u]?.hand&&was[u])toast(root,mem[u].name+' 학생이 손을 들었어요');draw()}),db.value(r+'problems',p=>{P=probs(p);if(wasDone)wasDone=doneSet();if(!P.some(x=>x.id===pid))pid=P[0]?.id||null;draw()}),db.value(r+'ans',a=>{A=a||{};if(tab==='prep')cards()}),db.value(r+'st',s=>{st=s||{};const now=doneSet();if(wasDone)for(const u of now)wasDone.has(u)||cheer(u);wasDone=now;if(tab==='mon')monSoon(300)}));
     clock=setInterval(()=>tab==='mon'&&mon(),5000);frame()}
   function frame(){clearTiles();gaps();const T=(k,l)=>h('button'+(tab===k?'.on':''),{onclick:()=>{tab=k;frame()}},l);ui={cnt:h('span.cnt'),title:h('h1',{},meta.title||''),door:h('button.btn',{css:'color:var(--ink)',onclick:door}),main:h('div.main'),sb:h('div.sharebar',{hidden:true})};
-    root.replaceChildren(h('div.top',{},icb('l','교실 목록',rooms),ui.title,h('span.rc',{title:'학생이 들어올 때 쓰는 교실 코드'},h('span.hide-s',{},'코드 '),h('b',{},code)),h('div.tabs',{},T('home','대기실'),T('prep','문제 준비'),T('mon','모아보기')),h('span.grow'),h('div.tr.tt',{},ui.un=icb('undo','실행 취소 (Ctrl+Z)',()=>undo()),ui.re=icb('redo','다시 실행 (Ctrl+Y)',()=>redo()),ui.cnt,ui.door,icb('set','설정',setting))),ui.sb,ui.main);shareBar();
+    root.replaceChildren(h('div.top',{},icb('l','교실 목록',rooms),ui.title,h('span.rc',{title:'학생이 들어올 때 쓰는 교실 코드'},h('span.hide-s',{},'코드 '),h('b',{},code)),h('div.tabs',{},T('home','대기실'),T('prep','문제 준비'),T('mon','모아보기')),h('span.grow'),h('div.tr.tt',{},h('span.ur',{},ui.un=icb('undo','실행 취소 (Ctrl+Z)',()=>undo()),ui.re=icb('redo','다시 실행 (Ctrl+Y)',()=>redo())),ui.cnt,ui.door,icb('set','설정',setting))),ui.sb,ui.main);shareBar();
     ({home,prep,mon:monFrame})[tab]();draw()}
   /* 공개한 문제를 모두 낸 학생: 모아보기 칸에서도 폭죽 */
   let wasDone=null;const doneSet=()=>{const L=P.filter(p=>p.pub);return new Set(L.length?Object.keys(mem).filter(u=>L.every(p=>st[p.id]?.[u]?.sub)):[])};
@@ -327,7 +327,7 @@ function Teacher(root,db,o={}){
     const d=()=>{const g=sw('켜기',on.g,v=>{on.g=v;d()}),c=count();g.disabled=!can;body.replaceChildren(h('div.fld',{},h('b',{},'객관식 자동 채점'),g),
         note(!G.q?'채점할 객관식이 없어요. [문제 준비]에서 객관식을 켜고 답을 넣으면 돼요.':!can?G.kept?`객관식에는 모두 직접 찍은 도장이 있어요.`:'제출한 객관식 답이 아직 없어요.':`맞음 ${G.ok}, 틀림 ${G.no}${G.blank?` (답 안 고름 ${G.blank})`:''}. ${fresh?`도장 ${fresh}개를 새로 찍어요.`:'도장은 이미 모두 찍혀 있어요.'}${G.kept?` 직접 찍은 ${G.kept}개는 그대로 둬요.`:''}`),
         h('div.fld',{},h('b',{},'점수 도장 찍기'),sw('켜기',on.s,v=>{on.s=v;d()})),
-        ...(!on.s?[]:!c.T.length?[note(c.own.length?'점수 도장을 직접 찍어 둔 학생뿐이라 새로 찍을 점수가 없어요.':'채점 도장이 아직 없어서 찍을 점수가 없어요.')]:[note(pf.mode==='gaze'?'학생마다 지금 보고 있는 문제에 찍어요.':`${P.find(p=>p.id===pid)?.no}번 문제에 찍어요. 이미 찍은 점수는 새 점수로 바뀌어요.`),h('label.fld',{},h('span',{},'만점'),f),h('div.names',{},c.T.map(t=>h('span',{},h('b.el',{},mem[t.u]?.name),`${t.sum}점`))),
+        ...(!on.s?[]:!c.T.length?[note(c.own.length?'점수 도장을 직접 찍어 둔 학생뿐이라 새로 찍을 점수가 없어요.':'채점 도장이 아직 없어서 찍을 점수가 없어요.')]:[note(pf.mode==='gaze'?'학생마다 지금 보고 있는 문제에 찍어요.':`${P.find(p=>p.id===pid)?.no}번 문제에 찍어요. 이미 찍은 점수는 새 점수로 바뀌어요.`),h('label.fld',{},h('span',{},'만점'),f),h('div.names',{},c.T.map(t=>h('span',{},h('b.el',{},mem[t.u]?.name),h('i',{},`${t.sum}점`)))),
           ...[c.part?`제출하지 않았거나 아직 채점하지 않은 문제가 있는 학생 ${c.part}명은 그 문제를 0점으로 셌어요.`:'',c.own.length?`점수 도장을 직접 찍어 둔 ${c.own.length}명은 그대로 둬요.`:'',c.none.length?`채점 도장이 하나도 없는 ${c.none.length}명은 건너뛰어요.`:''].filter(Boolean).map(note)]))};d();
     if(!await dialog(root,'채점하기',body,[['취소',0],['찍기',1,'.y']]))return;
     const w=pf.scw*10,[x,y]=spotOf(pf,w).map(Math.round),m=on.g?{...G.m}:{},back=on.g?{...G.back}:{};let c=0;
@@ -533,7 +533,7 @@ function Teacher(root,db,o={}){
     const slots=h('div.slots'),putS=async(n,f)=>{try{sd[n]=await Stamp.prep(f,n===5)}catch{toast(root,f.name+': 그림을 열 수 없어요')}slotUI()},slotUI=()=>slots.replaceChildren(...ORD.map(n=>h('label',{title:NOTE[n]},h('img',{src:sd[n]||STAMP_IMG[n],alt:nameOf(n)}),nameOf(n),h('span.mut',{css:'font-weight:500'},n===5?'점수 밑줄':NOTE[n]),h('input.fh',{type:'file',accept:'image/*',onchange:e=>e.target.files[0]&&putS(n,e.target.files[0])}))));slotUI();const many=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:async()=>{const F=[...many.files].sort((a,b)=>cmpName(a.name,b.name)).slice(0,5),to=F.length>4?ORD:[2,3,4,1];for(const [i,f] of F.entries())await putS(to[i],f)}});
     const T=(l,k,x)=>h('div.fld',{},h('span',{},l),sw(x,m[k],q=>m[k]=q));
     /* 설정 파일: 지금 창에 보이는 값을 그대로 담고, 불러올 때는 아는 항목만 범위를 확인해 받음 */
-    const RNG={max:[1,60],idle:[1,30],bw:[30,65],live:[60,500],cols:[1,8],rows:[1,5],bdw:[1,14],sth:[3,24],pgo:[5,100],tgap:[0,40],stw:[6,60],scw:[6,60],tilt:[0,30],sop:[30,100],spx:[0,100],spy:[0,100],g:[5,20],gap:[2,50],gut:[1,20],...Object.fromEntries(NUM.map(x=>[x[0],[x[2],x[3]]]))},ONE={fit:['follow','page','w'],sort:['join','name','stuck','done'],mode:['prob','gaze'],stsum:['last','sum'],npos:['top','bottom'],finger:['off','auto','on'],em:['stroke','part'],t:['pen','hi'],pos:['top','bottom','off'],align:['left','center','right'],solm:['four','flow']};
+    const RNG={max:[1,60],idle:[1,30],bw:[30,65],live:[60,500],cols:[1,8],rows:[1,5],bdw:[1,14],sth:[3,24],pgo:[5,100],tgap:[0,40],lgap:[6,60],stw:[6,60],scw:[6,60],tilt:[0,30],sop:[30,100],spx:[0,100],spy:[0,100],g:[5,20],gap:[2,50],gut:[1,20],...Object.fromEntries(NUM.map(x=>[x[0],[x[2],x[3]]]))},ONE={fit:['follow','page','w'],sort:['join','name','stuck','done'],mode:['prob','gaze'],stsum:['last','sum'],npos:['top','bottom'],finger:['off','auto','on'],em:['stroke','part'],t:['pen','hi'],pos:['top','bottom','off'],align:['left','center','right'],solm:['four','flow']};
     const take=(to,from,keys)=>{for(const k of keys){const x=from?.[k],w=to[k];if(x===undefined||typeof x!==typeof w)continue;if(typeof x==='number'){if(isFinite(x)&&RNG[k])to[k]=Math.min(RNG[k][1],Math.max(RNG[k][0],x))}else if(typeof x==='string'){if(ONE[k]?ONE[k].includes(x):/^#/.test(w)?/^#[0-9a-f]{6}$/i.test(x):x.length<=80)to[k]=x}else if(typeof x==='boolean')to[k]=x}};
     const TK=[...NUM,...OPT].map(x=>x[0]),GK=[...TK,'c','t','tgap'],tool=x=>Object.fromEntries(TK.map(k=>[k,x[k]])),MK=Object.keys(MON).filter(k=>k!=='stn');
     const pack=()=>({app:'풀이교실 설정',version:1,saved:today(),room:{...n,...m,solm:sm.solm},studentTool:Object.fromEntries(GK.map(k=>[k,def[k]])),myTool:{...tool(mine),c:mine.c},monitor:Object.fromEntries(Object.keys(MON).map(k=>[k,v[k]])),autoDetect:{...a},ruled:{...rl},cover:{...cv},header:{...hd},solutionHeader:{...sh},texts:textDiff(tx)||{},stamps:{...sd}});
@@ -546,7 +546,7 @@ function Teacher(root,db,o={}){
       h('div.row',{css:'flex-wrap:wrap'},h('button.btn',{onclick:saveFile},svg('pdf'),'설정 파일로 저장'),h('button.btn',{onclick:()=>loadFile.click()},svg('up'),'설정 불러오기'),loadFile),
       S('교실',true,F('교실 이름',t),slide('최대 인원',n,'max',1,60,1,'명'),slide('필기가 없으면 멈춤으로 표시',n,'idle',1,30,1,'분'),slide('문제 칸 너비 (바꾸면 이미 쓴 필기와 겹칠 수 있어요)',n,'bw',30,65,1,'%'),slide('긋는 중인 획을 보내는 간격 (짧을수록 부드러움)',n,'live',60,500,10,'ms'),T('대기실에서 다른 학생 이름','hide','숨기기'),T('함께 볼 때 학생 이름','sn','보여 주기'),T('모든 문제를 제출하면 폭죽','party','켜기'),T('학생 화면에 [첨삭 숨기기] 버튼','mkb','보여 주기')),
       S('학생(게스트) 도구 기본 세팅',false,h('p.mut',{css:'font-size:14px'},'학생이 교실에 들어왔을 때 처음 갖는 값이에요. 학생이 설정에서 직접 바꾼 값은 학생 것이 우선이에요.'),choose('처음 잡고 있는 도구',def,'t',[['pen','펜'],['hi','형광펜']]),colField(def,'펜 색','c').el,...toolFields(def,()=>{}),slide('위쪽 이름과 버튼 사이 간격',def,'tgap',0,40,1,'px',()=>{}),h('div.fld',{},h('span',{},'학생이 직접 바꾼 값도 저장할 때 모두'),sw('맞추기',false,q=>allG=q))),
-      S('선생님(관리자) 위쪽 메뉴',false,slide('실행 취소·인원·문 닫기·설정 사이 간격',v,'tgap',0,40,1,'px',()=>root.style.setProperty('--tg',v.tgap+'px')),h('p.mut',{css:'font-size:14px'},'움직이면 뒤 화면의 위쪽 메뉴에서 바로 볼 수 있어요.')),
+      S('선생님(관리자) 위쪽 메뉴',false,slide('왼쪽: 교실 이름·코드·대기실 사이 간격',v,'lgap',6,60,1,'px',()=>gaps(v)),slide('오른쪽: 실행 취소·인원·문 닫기·설정 사이 간격',v,'tgap',0,40,1,'px',()=>gaps(v)),h('p.mut',{css:'font-size:14px'},'움직이면 뒤 화면의 위쪽 메뉴에서 바로 볼 수 있어요.')),
       S('밑줄과 구분선 (줄 노트)',false,h('div.fld',{},h('span',{},'풀이 공간에 밑줄'),sw('켜기',rl.on,q=>rl.on=q)),h('div.fld',{},h('span',{},'두 단 사이에 구분선'),sw('켜기',rl.v,q=>rl.v=q)),slide('줄 간격 (A4로 인쇄했을 때)',rl,'g',5,20,.5,'mm'),rlc.el,h('button.btn',{onclick:()=>{rl.c=RULE.c;rlc.sync()}},svg('undo'),'선 색 초기화')),
       S('첫 화면 그림',false,h('p.mut',{css:'font-size:14px'},'선생님의 교실 목록 화면 위쪽에 보여요.'),cvf.el),
       S('전체 테마색',false,h('p.mut',{css:'font-size:14px'},'고르면 뒤 화면에서 바로 미리 볼 수 있어요. 저장하면 선생님과 학생 화면, 모든 교실에 함께 적용돼요.'),...th.els),

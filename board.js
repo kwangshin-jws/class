@@ -1,7 +1,7 @@
 /* 필기판: 벡터 획 저장, 그리기, 지우기, 올가미, 확대·축소 */
 const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452},rule:{on:true,v:true,c:'#dfe4e1',g:8.5}};
 /* 필기도구 기본값. 설정에서 바꿀 수 있음 */
-const TOOL={t:'pen',c:'#17211d',s:5,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w',tgap:16};
+const TOOL={t:'pen',c:'#17211d',s:3,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w',tgap:16};
 const Ink={theme:'#1e4d40',
   /* 획 좌표는 1/100칸까지 저장('*'로 시작). 긋는 중에도 같은 눈금에 맞춰, 펜을 떼어도 모양이 그대로임.
      예전 획은 1/2칸 눈금이라 잔물결이 있어서, 읽을 때 촘촘한 점만 살짝 고르게 폄 */
