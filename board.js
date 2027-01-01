@@ -3,8 +3,8 @@ const PAGE={w:1000,h:1414,box:{x:36,y:128,w:452},rule:{on:true,v:true,c:'#dfe4e1
 /* 필기도구 기본값. 설정에서 바꿀 수 있음 */
 const TOOL={t:'pen',c:'#17211d',s:4,hs:22,ho:32,es:16,em:'stroke',pr:50,sm:15,finger:'off',fit:'w'};
 const Ink={theme:'#1e4d40',
-  enc(s){if(s.t==='S')return ['S',s.n,Math.round(s.pts[0][0]),Math.round(s.pts[0][1]),Math.round(s.w),s.rot,s.op,s.a,s.b].join('|');let px=0,py=0;const d=s.pts.map(([x,y,p])=>{const X=Math.round(x*2),Y=Math.round(y*2);const r=(X-px).toString(36)+','+(Y-py).toString(36)+','+(10+Math.round((p??.5)*89));px=X;py=Y;return r}).join(' ');return [s.t,s.c,s.s,d].join('|')},
-  dec(v){if(v&&v[0]==='S'){const a=v.split('|'),[n,x,y,w,rot,op]=a.slice(1,7).map(Number);if(![n,x,y,w,rot,op].every(isFinite)||w<10||w>1000)return null;return {v,t:'S',n,x,y,w,rot,op,a:(a[7]||'').slice(0,5),b:(a[8]||'').slice(0,5),c:'#ff0000',s:w*.7,pts:[[x,y,.5]],bb:[x-w/2,y-w/2,x+w/2,y+w/2]}}try{const [t,c,s,d]=v.split('|');let x=0,y=0;const pts=d.split(' ').map(k=>{const a=k.split(',');x+=parseInt(a[0],36);y+=parseInt(a[1],36);const n=+a[2];return [x/2,y/2,n>9?(n-10)/89:n/9]});
+  enc(s){if(s.t==='S')return ['S',s.n,Math.round(s.pts[0][0]),Math.round(s.pts[0][1]),Math.round(s.w),s.rot,s.op,s.a,s.b,...(s.f?['1']:[])].join('|');let px=0,py=0;const d=s.pts.map(([x,y,p])=>{const X=Math.round(x*2),Y=Math.round(y*2);const r=(X-px).toString(36)+','+(Y-py).toString(36)+','+(10+Math.round((p??.5)*89));px=X;py=Y;return r}).join(' ');return [s.t,s.c,s.s,d].join('|')},
+  dec(v){if(v&&v[0]==='S'){const a=v.split('|'),[n,x,y,w,rot,op]=a.slice(1,7).map(Number);if(![n,x,y,w,rot,op].every(isFinite)||w<10||w>1000)return null;return {v,t:'S',n,x,y,w,rot,op,a:(a[7]||'').slice(0,5),b:(a[8]||'').slice(0,5),f:a[9]==='1',c:'#ff0000',s:w*.7,pts:[[x,y,.5]],bb:[x-w/2,y-w/2,x+w/2,y+w/2]}}try{const [t,c,s,d]=v.split('|');let x=0,y=0;const pts=d.split(' ').map(k=>{const a=k.split(',');x+=parseInt(a[0],36);y+=parseInt(a[1],36);const n=+a[2];return [x/2,y/2,n>9?(n-10)/89:n/9]});
     if(pts.some(p=>!isFinite(p[0]+p[1])))return null;return Ink.fin({v,t,c:/^#[0-9a-f]{6}$/i.test(c)?c:'#111111',s:Math.min(80,Math.max(.5,+s||3)),pts})}catch{return null}},
   fin(o){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of o.pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}o.bb=[a,b,c,d];return o},
   hi:o=>o.t[0]==='h',alpha:o=>Ink.hi(o)?(+o.t.slice(1)||32)/100:1,
@@ -25,7 +25,7 @@ const Ink={theme:'#1e4d40',
   drawMc(ctx,pg){const F='Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.save();ctx.textAlign='center';Ink.mcSpot(pg).forEach(([x,y],k)=>{const i=k+1,on=pg.pick===i,r=21;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#17211d':'#fff';ctx.fill();ctx.strokeStyle='#17211d';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=on?'#fff':'#17211d';ctx.font='700 25px '+F;ctx.fillText(i,x,y+9);
     if(pg.ans===i){ctx.strokeStyle='#e03131';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke();ctx.fillStyle='#e03131';ctx.font='800 17px '+F;ctx.fillText('정답',x,y+r+28)}});ctx.restore()},
   /* 줄 노트: 문제 칸 아래와 오른쪽에 옅은 밑줄, 두 단 사이에 구분선 */
-  rules(ctx,pg){const q=PAGE.rule;if(!q||!q.on&&!q.v)return;const g=q.g/210*PAGE.w,b=PAGE.box,X=b.x+b.w,L=[b.x+8,X-8],R=[X+22,PAGE.w-36];ctx.strokeStyle=q.c;ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<=(pg.ex||0);k++){const top=k*PAGE.h+b.y,free=k?0:b.y+Ink.boxH(pg.img,pg.mc)+(pg.mc?86:0)+g*.6;if(q.v){ctx.moveTo(X+7,k?top:b.y+Ink.boxH(pg.img,pg.mc)+18);ctx.lineTo(X+7,(k+1)*PAGE.h-28)}if(q.on)for(let y=top;y<(k+1)*PAGE.h-50;y+=g){if(y>free){ctx.moveTo(L[0],y);ctx.lineTo(L[1],y)}ctx.moveTo(R[0],y);ctx.lineTo(R[1],y)}}ctx.stroke()},
+  rules(ctx,pg){const q=PAGE.rule;if(!q||!q.on&&!q.v)return;const g=q.g/210*PAGE.w,b=PAGE.box,X=b.x+b.w,L=[b.x+8,X-8],R=[X+22,PAGE.w-36];ctx.strokeStyle=q.c;ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<=(pg.ex||0);k++){const top=k*PAGE.h+b.y,free=k?0:b.y+Ink.boxH(pg.img,pg.mc)+(pg.mc?86:0)+g*.6;if(q.v){ctx.moveTo(X+7,k?k*PAGE.h+28:b.y+Ink.boxH(pg.img,pg.mc)+18);ctx.lineTo(X+7,(k+1)*PAGE.h-28)}if(q.on)for(let y=top;y<(k+1)*PAGE.h-50;y+=g){if(y>free){ctx.moveTo(L[0],y);ctx.lineTo(L[1],y)}ctx.moveTo(R[0],y);ctx.lineTo(R[1],y)}}ctx.stroke()},
   page(ctx,pg){const b=PAGE.box;ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE.w,Ink.pageH(pg));
     ctx.fillStyle='#17211d';ctx.textBaseline='alphabetic';ctx.font='800 78px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText(pg.no||'',36,98);
     const w=ctx.measureText(pg.no||'').width;ctx.font='700 30px Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif';ctx.fillText('번',44+w,98);
@@ -86,7 +86,10 @@ function Board(el,o={}){
   const ver=v=>v?.split('|')[1],phBox=()=>T.pg.photo?Ink.photoBox(T.pg.photo,T.phTmp||T.pg.phv):null,corners=q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0],q[1]+q[3]],[q[0]+q[2],q[1]+q[3]]],inBox=(p,q)=>q&&p[0]>q[0]&&p[0]<q[0]+q[2]&&p[1]>q[1]&&p[1]<q[1]+q[3];let hold=0,holdAt=null,ps=null,tapP=null;
   /* 도장 옮기기(선생님): 길게 누르면 잡히고, 끌어서 옮기거나 지움 */
   const hitS=p=>o.stampEdit&&Ink.stampAt(T.strokes,p);
-  T.editStamp=id=>{const v=id&&T.strokes.has(id)?id:null;if(!v&&!T.stEdit)return false;T.stEdit=!!v;T.sel=v?new Set([v]):null;T.pasteAt=null;ask(3);o.onChange?.();return true};
+  let st0=null;
+  /* 길게 누르기 전 자리와 크기로 되돌리고 끝냄 */
+  T.resetStamp=()=>{const s=stW(),q=st0;if(s&&q&&(s.x!==q.x||s.y!==q.y||s.w!==q.w))apply({[[...T.sel][0]]:mod(s,()=>({w:q.w,pts:[[q.x,q.y]]}))});T.editStamp(null)};
+  T.editStamp=id=>{const v=id&&T.strokes.has(id)?id:null;if(!v&&!T.stEdit)return false;T.stEdit=!!v;T.sel=v?new Set([v]):null;{const s=v&&T.strokes.get(v);st0=s?{x:s.x,y:s.y,w:s.w}:null}T.pasteAt=null;ask(3);o.onChange?.();return true};
   /* 모서리를 끌면 가운데를 그대로 두고 크기만 바뀜 */
   const stW=()=>{const s=T.stEdit&&T.sel&&T.strokes.get([...T.sel][0]);return s?.t==='S'?s:null},stCor=p=>{const s=stW(),q=s&&T.selBox();if(!q)return false;const r=Math.max(12,Math.min(26,s.w*T.s*.35));return [[q[0],q[1]],[q[2],q[1]],[q[0],q[3]],[q[2],q[3]]].some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<r)};
   T.stampN=()=>stW()?.n||0;
@@ -123,7 +126,7 @@ function Board(el,o={}){
   T.otherLive=(v,k='o')=>flow(k).set(v&&v.key===T.pg.key&&!T.other.has(v.id)&&!T.strokes.has(v.id)?v:null);
   let lt=0;const emit=()=>{const n=performance.now();if(!o.onLive||!cur||n-lt<Board.liveMs+cur.pts.length/3)return;lt=n;T.lv=true;o.onLive(cur.id+'~'+Ink.enc(cur))};
   function apply(ch,rec=true){const inv={},out={};let n=0;for(const id in ch){if(id==='_photo'){const old=T.pg.phv??null,v=ch[id];if(old===v)continue;n++;inv[id]=old;out[id]=v;T.phTmp=null;T.pg.phv=v;T.pg.pver=ver(v)||null;T.pg.photo=v?T.pg.pics?.get(ver(v))||T.pg.photo:null;if(!v)T.phEdit=false;continue}if(id==='_mc'||id==='_pg'){const old=Ink.raw(T.pg,id),v=ch[id]??null;if(old===v)continue;n++;inv[id]=old;out[id]=v;Ink.meta(T.pg,id,v);if(id==='_pg'){T.sel=null;clamp()}continue}const old=T.strokes.get(id)?.v??null;if(old===ch[id])continue;n++;inv[id]=old;out[id]=ch[id];if(ch[id]==null)T.strokes.delete(id);else T.strokes.set(id,Ink.dec(ch[id]))}
-    if(!n)return;if(rec){T.hist.u.push(inv);T.hist.u.length>200&&T.hist.u.shift();T.hist.r=[]}ask(3);o.onCommit?.(out);o.onChange?.();return inv}
+    if(!n)return;if(rec){T.hist.u.push(inv);T.hist.u.length>200&&T.hist.u.shift();T.hist.r=[]}ask(3);o.onCommit?.(out,inv);o.onChange?.();return inv}
   T.commit=ch=>apply(ch);
   T.undo=()=>{if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.u.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.r.push(i);o.onChange?.();ask(3)};
   T.redo=()=>{if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.r.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.u.push(i);o.onChange?.();ask(3)};
