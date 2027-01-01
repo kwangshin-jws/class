@@ -13,6 +13,13 @@ const Ink={theme:'#1e4d40',
     for(let i=0;i<n;i++){const w=wd(P[i][2]),e=i<n-1?mid(P[i],P[i+1]):P[i];if(!c||c.w!==w)R.push(c={w,d:[[at[0],at[1]]]});c.d.push([P[i][0],P[i][1],e[0],e[1]]);at=e}
     return o.runs=R},
   draw(ctx,o){if(o.t==='S')return Stamp.draw(ctx,o);ctx.strokeStyle=o.c;ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=Ink.alpha(o);for(const r of Ink.runs(o)){if(!r.p){r.p=new Path2D();r.p.moveTo(...r.d[0]);for(let i=1;i<r.d.length;i++)r.p.quadraticCurveTo(...r.d[i])}ctx.lineWidth=r.w;ctx.stroke(r.p)}ctx.globalAlpha=1},
+  /* 가까이 모여 있는 획을 한 묶음으로 봄. 도장은 따로 다룸 */
+  groupAt(M,p,tol=16){const L=[...M].filter(([,s])=>s.t!=='S'),near=([,s])=>{const m=tol+s.s/2;if(p[0]<s.bb[0]-m||p[0]>s.bb[2]+m||p[1]<s.bb[1]-m||p[1]>s.bb[3]+m)return false;return s.pts.some((q,i)=>segD(p[0],p[1],...(s.pts[i-1]||q).slice(0,2),q[0],q[1])<m)},area=s=>(s.bb[2]-s.bb[0]+1)*(s.bb[3]-s.bb[1]+1);
+    const f=L.find(near)||L.filter(([,s])=>p[0]>s.bb[0]-tol&&p[0]<s.bb[2]+tol&&p[1]>s.bb[1]-tol&&p[1]<s.bb[3]+tol).sort((a,b)=>area(a[1])-area(b[1]))[0];if(!f)return null;
+    const S=new Set([f[0]]),Q=[f[1].bb];while(Q.length){const a=Q.pop();for(const [i,s] of L){if(S.has(i))continue;const b=s.bb,dx=Math.max(0,b[0]-a[2],a[0]-b[2]),dy=Math.max(0,b[1]-a[3],a[1]-b[3]);if(dx<40&&dy<32){S.add(i);Q.push(b)}}}return [...S]},
+  /* 기억해 둔 것을 (x,y)가 가운데로 오게 옮긴 새 획들 */
+  place(clip,x,y,H){const L=clip.map(Ink.dec).filter(Boolean);let r=[1e9,1e9,-1e9,-1e9];L.forEach(s=>{r=[Math.min(r[0],s.bb[0]),Math.min(r[1],s.bb[1]),Math.max(r[2],s.bb[2]),Math.max(r[3],s.bb[3])]});const dx=Math.max(-r[0]+5,Math.min(PAGE.w-r[2]-5,x-(r[0]+r[2])/2)),dy=Math.max(-r[1]+5,Math.min(H-r[3]-5,y-(r[1]+r[3])/2)),ch={};for(const s of L)ch[Ink.id()]=Ink.shift({...s,f:false},dx,dy);return ch},
+  shift:(s,dx,dy)=>Ink.enc({...s,pts:s.pts.map(p=>[p[0]+dx,p[1]+dy,p[2]])}),
   stampAt:(M,p)=>Ink.sorted(M).reverse().find(([,s])=>s.t==='S'&&Math.abs(s.x-p[0])<s.w*.5&&Math.abs(s.y-p[1])<s.w*(s.n===5?.38:.5))?.[0],
   sorted(map){return [...map.entries()].sort((a,b)=>a[0]<b[0]?-1:1)},
   /* 학생이 고른 번호(_mc)와 이어 붙인 종이 수(_pg)는 필기와 같은 자리에 저장함 */
@@ -62,7 +69,7 @@ function Board(el,o={}){
   const [A,B]=el.querySelectorAll('canvas'),a=A.getContext('2d'),b=B.getContext('2d');
   let W=0,H=0,D=1,raf=0,dirty=0,cur=null,mode='',pid=null,rect=null,penSeen=false,last=null,lasso=null,work=null,drag=null,space=false,wasPen=0;
   const touches=new Map();let pinch=null,pk=null;
-  const ask=d=>{dirty|=d;raf||(raf=requestAnimationFrame(()=>{raf=0;const k=dirty;dirty=0;if(k&1)base();live()}))};
+  const ask=d=>{dirty|=d;raf||(raf=requestAnimationFrame(()=>{raf=0;const k=dirty;dirty=0;if(k&1)base();live();setCur()}))};
   T.redraw=()=>ask(3);
   const tf=c=>c.setTransform(T.s*D,0,0,T.s*D,T.x*D,T.y*D);
   const PH=()=>Ink.pageH(T.pg);
@@ -88,13 +95,14 @@ function Board(el,o={}){
   const hitS=p=>o.stampEdit&&Ink.stampAt(T.strokes,p);
   let st0=null;
   /* 길게 누르기 전 자리와 크기로 되돌리고 끝냄 */
-  T.resetStamp=()=>{const s=stW(),q=st0;if(s&&q&&(s.x!==q.x||s.y!==q.y||s.w!==q.w))apply({[[...T.sel][0]]:mod(s,()=>({w:q.w,pts:[[q.x,q.y]]}))});T.editStamp(null)};
-  T.editStamp=id=>{const v=id&&T.strokes.has(id)?id:null;if(!v&&!T.stEdit)return false;T.stEdit=!!v;T.sel=v?new Set([v]):null;{const s=v&&T.strokes.get(v);st0=s?{x:s.x,y:s.y,w:s.w}:null}T.pasteAt=null;ask(3);o.onChange?.();return true};
+  T.resetStamp=()=>{const ch={};for(const i of T.sel||[]){const s=T.strokes.get(i),q=st0?.get(i);if(s&&q){const v=mod(s,()=>({w:q.w,pts:q.pts}));if(v!==s.v)ch[i]=v}}apply(ch);T.editStamp(null)};
+  T.editStamp=ids=>{const L=(ids==null?[]:[].concat(ids)).filter(i=>T.strokes.has(i));if(!L.length&&!T.stEdit)return false;T.stEdit=!!L.length;T.sel=L.length?new Set(L):null;st0=new Map(L.map(i=>[i,T.strokes.get(i)]));T.pasteAt=null;ask(3);o.onChange?.();return true};
+  const hands=()=>o.stampEdit&&(T.locked||!!o.tapping?.());
   /* 모서리를 끌면 가운데를 그대로 두고 크기만 바뀜 */
   const stW=()=>{const s=T.stEdit&&T.sel&&T.strokes.get([...T.sel][0]);return s?.t==='S'?s:null},stCor=p=>{const s=stW(),q=s&&T.selBox();if(!q)return false;const r=Math.max(12,Math.min(26,s.w*T.s*.35));return [[q[0],q[1]],[q[2],q[1]],[q[0],q[3]],[q[2],q[3]]].some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<r)};
   T.stampN=()=>stW()?.n||0;
   /* 다른 도장으로 바꾸기. 자동 채점 도장은 직접 찍은 것으로 바뀌어 다시 채점해도 그대로 남음 */
-  T.swapStamp=n=>{const s=stW(),id=s&&[...T.sel][0];if(!s||s.n===n)return;const to=id==='auto'?Ink.id():id,ch={[to]:mod(s,()=>({n}))};if(to!==id)ch[id]=null;apply(ch);T.sel=new Set([to]);T.stEdit=true;ask(3);o.onChange?.()};
+  T.swapStamp=n=>{const s=stW(),id=s&&[...T.sel][0];if(!s||s.n===n)return;const to=id==='auto'?Ink.id():id,ch={[to]:mod(s,()=>({n}))};if(to!==id)ch[id]=null;if(st0?.has(id)){st0.set(to,st0.get(id))}apply(ch);T.sel=new Set([to]);T.stEdit=true;ask(3);o.onChange?.()};
   T.dropStamp=()=>{T.stEdit=false;T.del();o.onChange?.()};
   T.editPhoto=v=>{v=!!(v&&T.pg.photo&&!T.locked&&!o.readonly);if(v===T.phEdit)return;T.phEdit=v;T.phTmp=null;T.sel=null;T.pasteAt=null;ask(3);o.onChange?.()};
   T.phScreen=()=>{const q=T.phEdit&&phBox();return q&&!ps?{x:(q[0]+q[2]/2)*T.s+T.x,y:q[1]*T.s+T.y,b:(q[1]+q[3])*T.s+T.y}:null};
@@ -126,15 +134,17 @@ function Board(el,o={}){
   T.otherLive=(v,k='o')=>flow(k).set(v&&v.key===T.pg.key&&!T.other.has(v.id)&&!T.strokes.has(v.id)?v:null);
   let lt=0;const emit=()=>{const n=performance.now();if(!o.onLive||!cur||n-lt<Board.liveMs+cur.pts.length/3)return;lt=n;T.lv=true;o.onLive(cur.id+'~'+Ink.enc(cur))};
   function apply(ch,rec=true){const inv={},out={};let n=0;for(const id in ch){if(id==='_photo'){const old=T.pg.phv??null,v=ch[id];if(old===v)continue;n++;inv[id]=old;out[id]=v;T.phTmp=null;T.pg.phv=v;T.pg.pver=ver(v)||null;T.pg.photo=v?T.pg.pics?.get(ver(v))||T.pg.photo:null;if(!v)T.phEdit=false;continue}if(id==='_mc'||id==='_pg'){const old=Ink.raw(T.pg,id),v=ch[id]??null;if(old===v)continue;n++;inv[id]=old;out[id]=v;Ink.meta(T.pg,id,v);if(id==='_pg'){T.sel=null;clamp()}continue}const old=T.strokes.get(id)?.v??null;if(old===ch[id])continue;n++;inv[id]=old;out[id]=ch[id];if(ch[id]==null)T.strokes.delete(id);else T.strokes.set(id,Ink.dec(ch[id]))}
-    if(!n)return;if(rec){T.hist.u.push(inv);T.hist.u.length>200&&T.hist.u.shift();T.hist.r=[]}ask(3);o.onCommit?.(out,inv);o.onChange?.();return inv}
+    if(!n)return;if(rec&&!o.ext){T.hist.u.push(inv);T.hist.u.length>200&&T.hist.u.shift();T.hist.r=[]}ask(3);o.onCommit?.(out,inv);o.onChange?.();return inv}
   T.commit=ch=>apply(ch);
-  T.undo=()=>{if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.u.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.r.push(i);o.onChange?.();ask(3)};
-  T.redo=()=>{if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.r.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.u.push(i);o.onChange?.();ask(3)};
+  T.undo=()=>{if(o.ext)return o.ext.undo();if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.u.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.r.push(i);o.onChange?.();ask(3)};
+  T.redo=()=>{if(o.ext)return o.ext.redo();if(T.locked)return;T.editPhoto(false);T.pasteAt=null;const c=T.hist.r.pop();if(!c)return;T.sel=null;const i=apply(c,false);i&&T.hist.u.push(i);o.onChange?.();ask(3)};
   /* 종이 이어 붙이기·떼기. 해설에 겹쳐 쓴 내 필기는 해설을 따라 함께 옮김 */
   T.addPage=()=>{const n=T.pg.ex||0;if(T.locked||n>=Ink.MAXP)return false;T.editPhoto(false);const y=Ink.base(T.pg),ch={_pg:'N|'+(n+1)};if(T.pg.sol)for(const [i,s] of T.strokes)if(s.bb[1]>=y)ch[i]=mod(s,s=>({pts:s.pts.map(p=>[p[0],p[1]+PAGE.h,p[2]])}));apply(ch);T.goto(y);return true};
   T.lastPage=()=>{const n=T.pg.ex||0,a=PAGE.h*n,b=a+PAGE.h,on=M=>[...M.values()].filter(s=>(s.bb[1]+s.bb[3])/2>=a&&(s.bb[1]+s.bb[3])/2<b).length;return {n,ink:on(T.strokes),mark:on(T.other)}};
   T.dropPage=()=>{const n=T.pg.ex||0;if(T.locked||!n)return;T.editPhoto(false);const a=PAGE.h*n,b=a+PAGE.h,ch={_pg:n>1?'N|'+(n-1):null};for(const [i,s] of T.strokes){const m=(s.bb[1]+s.bb[3])/2;if(m>=b)ch[i]=mod(s,s=>({pts:s.pts.map(p=>[p[0],p[1]-PAGE.h,p[2]])}));else if(m>=a)ch[i]=null}const q=phBox();if(q&&q[1]+q[3]>a)ch._photo='P|'+ver(T.pg.phv);apply(ch)};
-  T.clear=()=>{const c={};for(const id of T.strokes.keys())c[id]=null;T.sel=null;apply(c)};
+  /* 전체 또는 k쪽만 지움. 해설 위에 쓴 것은 마지막 쪽으로 침 */
+  T.curPage=()=>Math.max(0,Math.min(T.pg.ex||0,Math.floor((H/2-T.y)/T.s/PAGE.h)));T.marker=!!o.stampEdit;
+  T.clear=k=>{const c={},n=T.pg.ex||0;for(const [id,s] of T.strokes){const m=(s.bb[1]+s.bb[3])/2;if(k==null||((k===0||m>=k*PAGE.h)&&(k===n||m<(k+1)*PAGE.h)))c[id]=null}if(!Object.keys(c).length)return false;T.sel=null;apply(c);return true};
   T.desel=()=>{T.sel=null;T.stEdit=false;T.pasteAt=null;T.editPhoto(false);ask(2);o.onChange?.()};
   T.copy=()=>{if(!T.sel?.size)return;Board.clip=Ink.sorted(T.strokes).filter(([i])=>T.sel.has(i)).map(([,s])=>s.v);Board.clipPg=T.pg.key;Board.clipN=0;o.onChange?.()};
   T.del=()=>{if(!T.sel?.size)return;const c={};for(const i of T.sel)c[i]=null;T.sel=null;apply(c)};
@@ -142,14 +152,20 @@ function Board(el,o={}){
   T.pasteScreen=()=>T.pasteAt&&Board.clip?.length?{x:T.pasteAt[0]*T.s+T.x,y:T.pasteAt[1]*T.s+T.y,b:T.pasteAt[1]*T.s+T.y}:null;
   const mod=(s,f)=>Ink.enc({...s,...f(s)});
   T.recolor=c=>{const ch={};for(const i of T.sel||[]){const s=T.strokes.get(i);s&&(ch[i]=mod(s,()=>({c})))}apply(ch)};
-  T.paste=()=>{if(!Board.clip?.length||T.locked)return;const L=Board.clip.map(Ink.dec);let r=[1e9,1e9,-1e9,-1e9];L.forEach(s=>{r=[Math.min(r[0],s.bb[0]),Math.min(r[1],s.bb[1]),Math.max(r[2],s.bb[2]),Math.max(r[3],s.bb[3])]});
-    let cx=(W/2-T.x)/T.s,cy=(H/2-T.y)/T.s,n=0;const sb=T.selBox();if(T.pasteAt)[cx,cy]=T.pasteAt;else if(sb){cx=(sb[0]+sb[2])/2+26;cy=(sb[1]+sb[3])/2+26}else n=Board.clipN++*18;T.pasteAt=null;T.editPhoto(false);let dx=cx-(r[0]+r[2])/2+n,dy=cy-(r[1]+r[3])/2+n;dx=Math.max(-r[0]+5,Math.min(PAGE.w-r[2]-5,dx));dy=Math.max(-r[1]+5,Math.min(PH()-r[3]-5,dy));
-    const ch={},ids=[];for(const s of L){const id=Ink.id();ids.push(id);ch[id]=mod(s,s=>({pts:s.pts.map(p=>[p[0]+dx,p[1]+dy,p[2]])}))}apply(ch);T.sel=new Set(ids);ask(2);o.onChange?.()};
+  T.paste=()=>{if(!Board.clip?.length||(T.locked&&!o.stampEdit))return;let cx=(W/2-T.x)/T.s,cy=(H/2-T.y)/T.s;const sb=T.selBox();if(!T.pasteAt&&o.stampEdit&&hv)T.pasteAt=[(hv[0]-T.x)/T.s,(hv[1]-T.y)/T.s];if(T.pasteAt)[cx,cy]=T.pasteAt;else if(sb){cx=(sb[0]+sb[2])/2+26;cy=(sb[1]+sb[3])/2+26}else{const n=Board.clipN++*18;cx+=n;cy+=n}T.pasteAt=null;T.editPhoto(false);
+    const ch=Ink.place(Board.clip,cx,cy,PH()),ids=Object.keys(ch);apply(ch);if(hands())T.editStamp(ids);else{T.stEdit=false;T.sel=new Set(ids)}ask(2);o.onChange?.()};
   function eraseSeg(p,q){const r=er();let ch=false;for(const [id,s] of [...work]){const m=r+s.s/2;if(s.bb[0]-m>Math.max(p[0],q[0])||s.bb[2]+m<Math.min(p[0],q[0])||s.bb[1]-m>Math.max(p[1],q[1])||s.bb[3]+m<Math.min(p[1],q[1]))continue;
       const D=[];s.pts.forEach((u,i)=>{if(i){const w=s.pts[i-1],n=Math.ceil(Math.hypot(u[0]-w[0],u[1]-w[1])/3);for(let k=1;k<n;k++)D.push([w[0]+(u[0]-w[0])*k/n,w[1]+(u[1]-w[1])*k/n,w[2]])}D.push(u)});
       const hit=D.map(u=>segD(u[0],u[1],p[0],p[1],q[0],q[1])<m);if(!hit.includes(true))continue;ch=true;work.delete(id);
       if(T.tool.em==='part'){let g=[],k=0;const fl=()=>{if(g.length>1)work.set(id.length>30?Ink.id():id+(k++).toString(36),Ink.dec(Ink.enc({t:s.t,c:s.c,s:s.s,pts:g})));g=[]};D.forEach((u,i)=>hit[i]?fl():g.push(u));fl()}}
     if(ch)ask(1)}
+  /* 커서: 고른 것 위에서는 손, 모서리에서는 크기 화살표, 지우개는 지워지는 크기의 동그라미, 나머지는 십자 */
+  let hv=null,cs='';const ring=r=>{r=Math.max(3,Math.round(r));if(r>60)return 'crosshair';if(ring.r!==r){const n=r*2+4,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.beginPath();x.arc(r+2,r+2,r,0,7);x.strokeStyle='#fff';x.lineWidth=3;x.stroke();x.strokeStyle='#17211d';x.lineWidth=1.4;x.stroke();ring.r=r;ring.c=`url(${c.toDataURL()}) ${r+2} ${r+2}, crosshair`}return ring.c};
+  const curAt=p=>{if(mode==='pan'||mode==='move'||(mode==='photo'&&ps?.i<0))return 'grabbing';const dia=(x,y,m)=>(p[0]<x)===(p[1]<y)?'nwse-resize':'nesw-resize';if(T.phEdit){const q=phBox();if(q&&corners(q).some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<26))return dia(q[0]+q[2]/2,q[1]+q[3]/2);if(inBox(p,q))return 'grab'}
+    const t=T.tool.t,q=T.selBox();if(q&&(T.stEdit||(t==='lasso'&&!T.locked))){if(mode==='size'||stCor(p))return dia((q[0]+q[2])/2,(q[1]+q[3])/2);if(p[0]>q[0]&&p[0]<q[2]&&p[1]>q[1]&&p[1]<q[3])return 'grab';if(T.stEdit)return 'crosshair'}
+    if(o.tapping?.())return '';if(space)return 'grab';if(o.picks&&!T.locked&&Ink.pickAt(T.pg,p))return 'pointer';if(T.locked||o.readonly)return hitS(p)?'pointer':'';return t==='hand'?'grab':t==='eraser'?ring(er()*T.s):'crosshair'};
+  const setCur=()=>{const c=hv?curAt([(hv[0]-T.x)/T.s,(hv[1]-T.y)/T.s]):'';if(c!==cs){cs=c;B.style.cursor=c}};
+  B.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=pid===null?el.getBoundingClientRect():rect;hv=[e.clientX-r.left,e.clientY-r.top];setCur()});B.addEventListener('pointerleave',()=>{if(pid===null)hv=null});
   const pos=e=>[(e.clientX-rect.left-T.x)/T.s,(e.clientY-rect.top-T.y)/T.s,e.pointerType==='pen'?e.pressure:-1];
   /* 필압: 닿는 순간의 값은 기기마다 튀므로 버리고, 처음 몇 점은 같은 굵기로 맞춘 뒤 부드럽게 따라감 */
   const pmap=q=>Math.max(.06,Math.min(1,.5+(q-.3)*1.4*(T.tool.pr??50)/100));
@@ -166,8 +182,11 @@ function Board(el,o={}){
       if(touches.size===2){T.cancel();ask(3);const [p,q]=[...touches.values()];pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1])||1,s:T.s,c:[(p[0]+q[0])/2,(p[1]+q[1])/2]};return}
       if(touches.size>2)return}
     if(pid!==null)return;gl=null;B.setPointerCapture(e.pointerId);pid=e.pointerId;wasPen=e.pointerType==='pen';const p=pos(e);let t=T.tool.t;clearTimeout(hold);
-    if(o.stampEdit&&e.button===0){const on=T.stEdit&&T.selBox(),grabS=()=>{mode='move';drag={sx:p[0],sy:p[1],dx:0,dy:0};ask(3)},k=hitS(p);if(on){if(stCor(p)){const s=stW();mode='size';drag={dx:0,dy:0,w:s.w,w0:s.w,d0:Math.hypot(p[0]-s.x,p[1]-s.y)||1};ask(3);return}if(p[0]>on[0]&&p[0]<on[2]&&p[1]>on[1]&&p[1]<on[3])return grabS();T.editStamp(null);if(k){T.editStamp(k);return grabS()}mode='pan';last=[e.clientX,e.clientY];return}
-      if(k){const id=pid;holdAt=[e.clientX,e.clientY];hold=setTimeout(()=>{if(pid!==id||touches.size>1||!T.strokes.has(k))return;T.cancel();pid=id;T.editStamp(k);grabS();navigator.vibrate?.(15)},450)}}
+    if(o.stampEdit&&e.button===0){const on=T.stEdit&&T.selBox(),grabS=()=>{mode='move';drag={sx:p[0],sy:p[1],dx:0,dy:0};ask(3)},k=hitS(p)||(hands()&&Ink.groupAt(T.strokes,p,14/T.s+4))||null;
+      if(on){if(stCor(p)){const s=stW();mode='size';drag={dx:0,dy:0,w:s.w,w0:s.w,d0:Math.hypot(p[0]-s.x,p[1]-s.y)||1};ask(3);return}if(p[0]>on[0]&&p[0]<on[2]&&p[1]>on[1]&&p[1]<on[3])return grabS();T.editStamp(null);if(k){T.editStamp(k);return grabS()}mode='pan';last=[e.clientX,e.clientY];return}
+      if(hands()&&T.pasteAt){T.pasteAt=null;ask(2);o.onChange?.();mode='pan';last=[e.clientX,e.clientY];return}
+      const paste=!k&&hands()&&Board.clip?.length&&p[0]>0&&p[0]<PAGE.w&&p[1]>0&&p[1]<PH();
+      if(k||paste){const id=pid;holdAt=[e.clientX,e.clientY];hold=setTimeout(()=>{if(pid!==id||touches.size>1)return;T.cancel();navigator.vibrate?.(15);if(paste){T.pasteAt=[p[0],p[1]];ask(2);o.onChange?.();return}pid=id;if(T.editStamp(k))grabS()},paste?600:450)}}
     if(o.tapping?.()){mode='pan';last=[e.clientX,e.clientY];tapP=[p,e.clientX,e.clientY];return}
     if(o.picks&&!T.locked&&e.button===0&&!T.phEdit){const k=Ink.pickAt(T.pg,p);if(k){mode='pick';pk=[k,e.clientX,e.clientY];return}}
     if(T.phEdit){const q=phBox();if(corners(q).some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])*T.s<26)||inBox(p,q)){grab(p);ask(2);return}T.editPhoto(false);mode='';return}
@@ -204,15 +223,18 @@ function Board(el,o={}){
   for(const n of ['touchstart','touchmove'])el.addEventListener(n,e=>e.target===B&&e.preventDefault(),{passive:false});
   el.addEventListener('wheel',e=>{e.preventDefault();gl=null;o.onUser?.();const r=el.getBoundingClientRect();if(e.ctrlKey||e.metaKey)T.zoomAt(T.s*Math.exp(-e.deltaY*.0022),e.clientX-r.left,e.clientY-r.top);else{T.x-=e.shiftKey?e.deltaY:e.deltaX;T.y-=e.shiftKey?0:e.deltaY;clamp();ask(3)}},{passive:false});
   const typing=e=>/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
-  const kd=e=>{if(typing(e)||!el.offsetParent||(o.active&&!o.active()))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;
-    if(e.key===' '&&e.target===document.body){space=true;e.preventDefault()}if(T.stEdit&&(k==='delete'||k==='backspace')){e.preventDefault();return T.dropStamp()}if(o.readonly||T.locked)return;
-    if(c&&k==='z'){e.preventDefault();e.shiftKey?T.redo():T.undo()}else if(c&&k==='y'){e.preventDefault();T.redo()}
-    else if(c&&k==='c'&&T.sel)T.copy();else if(c&&k==='x'&&T.sel)T.cut();else if(c&&k==='v')T.paste();
+  const kd=e=>{if(typing(e)||!el.offsetParent||(o.active&&!o.active()))return;const c=e.ctrlKey||e.metaKey,k=keyOf(e);
+    if(e.key===' '&&e.target===document.body){space=true;e.preventDefault()}if(T.stEdit&&(k==='delete'||k==='backspace')){e.preventDefault();return T.dropStamp()}if(o.readonly||(T.locked&&!o.stampEdit))return;
+    if(c&&(k==='z'||k==='y')){if(o.ext)return;e.preventDefault();k==='y'||e.shiftKey?T.redo():T.undo()}
+    else if(c&&k==='c'&&T.sel){e.preventDefault();T.copy()}else if(c&&k==='x'&&T.sel){e.preventDefault();T.cut();if(T.locked)T.editStamp(null)}else if(c&&k==='v'){e.preventDefault();T.paste()}
+    else if(T.locked)return;
     else if((k==='delete'||k==='backspace')&&T.phEdit){e.preventDefault();T.dropPhoto()}else if(k==='escape'&&T.phEdit)T.editPhoto(false);
     else if((k==='delete'||k==='backspace')&&T.sel){e.preventDefault();T.del()}
     else if(!c){const t={p:'pen',h:'hi',e:'eraser',l:'lasso',m:'hand'}[k];t&&o.onKey?.(t)}};
   const ku=e=>{if(e.key===' ')space=false},ub=()=>space=false;
   window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',ub);
 }
+/* 한글 자판 상태에서도 단축키가 먹도록 글자 자리로 판단 */
+const keyOf=e=>/^Key[A-Z]$/.test(e.code||'')?e.code[3].toLowerCase():e.key.toLowerCase();
 /* 긋는 중인 획: '문제~획id~내용' */
 const liveDec=v=>{if(!v)return null;const [key,id,...r]=v.split('~'),s=Ink.dec(r.join('~'));return s?Object.assign(s,{key,id}):null};
