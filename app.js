@@ -17,7 +17,7 @@ const HUES=['#3f7fd1','#d9633f','#4c9a63','#8a63c9','#c94f7c','#3a9aa6','#b98323
 const hue=s=>HUES[[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%HUES.length];
 /* 해설은 's'+문제id로 따로 저장되어, 공개 전에는 학생이 읽을 수 없음 */
 /* 버전: 새로 배포할 때마다 0.1씩 올림. 화면에는 모두 이 값이 나옴 */
-const VER='2.8',BRAND=`JW LiveNote (ver ${VER})`;
+const VER='2.9',BRAND=`JW LiveNote (ver ${VER})`;
 const sign=()=>h('div.sig',{},'Made by J.W.',h('span',{},'ver '+VER));
 const NUMS=Ink.NUMS;
 const probs=P=>Object.entries(P||{}).filter(([,p])=>!p.sol).map(([id,p])=>({id,...p,s:P['s'+id]?.sol?P['s'+id]:null})).sort((a,b)=>a.no-b.no);
@@ -106,7 +106,7 @@ const colField=(v,l,k,on)=>{let bd=null;const w=h('div.cfd'),sb=h('button.swb',{
 const themeFields=(v,k,root)=>{const see=c=>{setTheme(c,true);root.querySelector(':scope>.ov')?.classList.add('see')},f=colField(v,'테마색',k,see),set=c=>{v[k]=c;f.sync();see(c)};
   return {sync:f.sync,els:[f.el,h('div.pop.pset',{},h('div.cs',{},['#1e4d40','#304c41','#1f3a5f','#23409a','#4a2f6b','#7a2e3a','#8a4b1f','#37474f','#2b2b2b','#0b7285','#b8d8c8','#ffe08a'].map(c=>h('button',{css:'--c:'+c,title:c,ariaLabel:'테마색 '+c,onclick:()=>set(c)})))),h('button.btn',{onclick:()=>set(THEME)},svg('undo'),'테마색 초기화')]}};
 /* 첫 화면 그림: 값이 없으면 기본 그림, {off} 안 씀, {src} 고른 그림 */
-const COVER='bg.jpg',okPic=u=>typeof u==='string'&&u.length<700000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const COVER='bg.jpg?v=2701012249',okPic=u=>typeof u==='string'&&u.length<700000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 /* 그림 틀은 늘 같은 크기. p는 [가로 위치 %, 세로 위치 %, 확대] */
 const coverP=c=>{const d=okPic(c?.src)?[50,50,1]:[50,100,1],q=c?.p;return d.map((x,i)=>isFinite(q?.[i])&&q[i]!=null?Math.max(i>1?1:0,Math.min(i>1?4:100,+q[i])):x)};
 const coverSet=(im,c)=>{const [x,y,z]=coverP(c),u=okPic(c?.src)?c.src:COVER;if(im._u!==u){im._u=u;im.src=u}im.style.objectPosition=im.style.transformOrigin=`${x}% ${y}%`;im.style.transform=z>1?`scale(${z})`:''};
@@ -117,6 +117,9 @@ const coverFields=(v,root)=>{const im=h('img',{alt:'첫 화면 그림'}),fr=h('d
   const box=h('div',{css:'display:grid;gap:8px'}),d=()=>{coverSet(im,v);const z={z:coverP(v)[2]};box.replaceChildren(h('div.fld',{},h('span',{},'첫 화면에 그림 넣기'),sw('사용',!v.off,q=>{v.off=!q;d()})),...(v.off?[]:[h('p.mut',{css:'font-size:14px'},'첫 화면에 이 모습 그대로 나와요. 그림을 끌면 보이는 부분이 바뀌어요.'),fr,slide('확대',z,'z',1,4,.05,'배',()=>{const [x,y]=coverP(v);v.p=[x,y,z.z];coverSet(im,v)}),h('div.row',{css:'flex-wrap:wrap'},h('button.btn',{onclick:()=>f.click()},svg('img'),'다른 그림 고르기'),h('button.btn',{onclick:()=>{v.p=null;d()}},svg('undo'),'위치 처음으로'),v.src?h('button.btn',{onclick:()=>{v.src=v.p=null;d()}},svg('undo'),'기본 그림으로'):'')]),f)};d();return {el:box,sync:d}};
 const coverOf=c=>({off:!!c?.off,src:okPic(c?.src)?c.src:null,p:c?.p?coverP(c):null});
 const coverVal=v=>{const p=v.p&&coverP(v).join()!==coverP({src:v.src}).join()?coverP(v):null;return v.off||v.src||p?{...(v.off?{off:true}:{}),...(v.src?{src:v.src}:{}),...(p?{p}:{})}:null};
+/* 학생 입장 화면에 보낼 그림. 학생마다 받으므로 작게 줄이고, v로 선생님 그림과 같은 것인지 알아봄 */
+const coverSig=c=>c?[...JSON.stringify([!!c.off,c.src||0,c.p||0])].reduce((a,x)=>(a*31+x.charCodeAt(0))>>>0,7).toString(36):null;
+const coverLite=async c=>{if(!c)return null;const o={...c,v:coverSig(c)};if(okPic(c.src)&&c.src.length>130000){const m=await loadImg(c.src),k=Math.min(1,1120/m.width),q=Files.canvas(m.width*k,m.height*k),x=q.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,q.width,q.height);x.imageSmoothingQuality='high';x.drawImage(m,0,0,q.width,q.height);o.src=await Files.out(q,130000)}return o};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 /* 파일을 만들고 저장 버튼을 보여 줌 */
 async function makeFile(root,name,job,o={}){name=name.replace(/[\\/:*?"<>|]/g,'_');const t=h('p',{},'준비하는 중'),w=h('div.ov',{},h('div.dlg',{role:'dialog',ariaLabel:'파일 만들기'},h('h2',{},`${/pdf$/.test(name)?'PDF를':/xlsx$/.test(name)?'점수표를':'파일을'} 만들고 있어요`),t));root.append(w);
@@ -145,11 +148,14 @@ function Guest(outer,db,code,o={}){
     return sent=db.update(m).then(()=>{const q=pend[pid];if(q){for(const i in ch)if(q[i]===ch[i])delete q[i];if(!Object.keys(q).length)delete pend[pid];keep()}return true}).catch(e=>{console.warn(e);if(hasPic){k.sv=null;toast(root,'사진을 저장하지 못했어요. 인터넷 연결을 확인해 주세요')}return false})}
   let sent=Promise.resolve(true);
   const shot=Shots(db,()=>R);
-  const gate=(...k)=>{view='gate';root.replaceChildren(h('div.main',{},h('div.gate',{},h('form.card',{onsubmit:e=>e.preventDefault()},...k))))};
+  const gate1=(pic,k)=>{view='gate';root.replaceChildren(h('div.main',{},h('div.gate',{},pic,h('form.card'+(pic?'.wide':''),{onsubmit:e=>e.preventDefault()},...k))))},gate=(...k)=>{gp=null;gate1(null,k)};
+  /* 입장 화면의 그림: 선생님이 바꾸면 이름을 쓰는 중에도 바로 바뀜 */
+  let gp=null,pre=null,gs='';const picBox=()=>{gs=JSON.stringify(meta.cover||null);return gp=h('div.gbox',{},coverPic(meta.cover))};
   async function boot(){gate(h('h2',{},'교실을 찾고 있어요'));meta=await db.get(R+'meta');if(!meta){for(const k of ['pend:','seen:','last:','room:'])store.set(k+code,null);pend={}}if(!meta)return gate(h('h2',{},'교실을 찾을 수 없어요'),h('p.mut',{},'코드가 맞는지 선생님께 확인해 주세요.'),o.back&&h('button.btn.g',{onclick:o.back},'코드 다시 입력'));
     const mine=await db.get(R+'members/'+me());name=mine?.name||store.get(K,{}).name||'';form()}
   function form(err){const i=h('input.inp',{id:'g-name',maxLength:12,placeholder:say(meta.txt,'askEx'),value:o.demo?'나':name,autocomplete:'off'});const b=h('button.btn.y.big',{type:'submit'},'교실에 들어가기');
-    gate(h('p.brand',{},BRAND),h('div',{},h('p.mut',{},meta.title),h('h2',{},say(meta.txt,'ask'))),i,err&&h('p',{css:'color:var(--red)',role:'alert'},err),b,h('p.mut',{css:'font-size:14px'},say(meta.txt,'askNote')));
+    pre||=db.value(R+'meta',m=>{if(!m||view!=='gate'||!gp)return;meta=m;setTheme(m.theme);if(JSON.stringify(m.cover||null)!==gs)gp.replaceWith(picBox())},()=>{});
+    gate1(picBox(),[h('p.brand',{},BRAND),h('div',{},h('p.mut',{},meta.title),h('h2',{},say(meta.txt,'ask'))),i,err&&h('p',{css:'color:var(--red)',role:'alert'},err),b,h('p.mut',{css:'font-size:14px'},say(meta.txt,'askNote'))]);
     root.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v)return i.focus();b.disabled=true;try{await join(v)}catch(x){console.warn(x);form('들어가지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')}}}
   async function join(v){const old=await db.get(R+'members/'+me());name=v;await db.update({[R+'members/'+me()]:{...(old||{}),name:v,joined:old?.joined||TS,online:true}});
     const all=await db.get(R+'members');if(!old&&online(all)>(meta.max||40)){await db.update({[R+'members/'+me()]:null});return form(`교실이 가득 찼어요. (최대 ${meta.max||40}명)`)}
@@ -163,9 +169,9 @@ function Guest(outer,db,code,o={}){
     un.push(db.value(R+'share',v=>{share=v;shareUI()}));
     un.push(db.value(R+'tlive/'+me(),v=>{tl=liveDec(v);board?.otherLive(tl)}));
     un.push(db.value(R+'fb/'+me(),v=>{const was=fb;fb=v||{};if(view==='solve'){if(was)for(const p in fb)if(fb[p]!==was[p]&&p!==cur){const n=P.find(x=>x.id===p)?.no;n&&toast(root,`선생님이 ${n}번에 첨삭을 남겼어요`)}nav()}}));
-    for(const p in pend)send(p,pend[p]);lobby()}
+    pre?.();pre=null;gp=null;for(const p in pend)send(p,pend[p]);lobby()}
   function kicked(m){if(view==='gate')return;stop();gate(h('h2',{},typeof m==='string'?m:'교실에서 나왔어요'),h('button.btn.g',{onclick:()=>o.back?o.back():boot()},'처음으로'))}
-  function stop(){un.forEach(f=>f());un=[];for(const p in stU)stU[p]();stU={};st={};share=null;endShare();pU?.();pU=null;leave()}
+  function stop(){pre?.();pre=null;un.forEach(f=>f());un=[];for(const p in stU)stU[p]();stU={};st={};share=null;endShare();pU?.();pU=null;leave()}
   function leave(){board?.destroy();board=null;for(const p in inks)inks[p].off?.();inks={}}
   function lobby(){leave();view='lobby';setTimeout(shareUI);cur=null;const d=h('div.desks');ui={d:Desks(d),t:h('h2'),s:h('p'),b:h('button.btn.y.big',{onclick:()=>{const l=store.get('last:'+code,null);go(P.some(p=>p.id===l)?l:P[0].id)}},'입장하기')};
     root.replaceChildren(h('div.main',{},h('div.home',{},h('div.chalk',{},h('div.say',{},ui.s,ui.t,h('div.act',{},ui.b)),sign()),d)));draw();db.update({[R+`members/${me()}/cur`]:null}).catch(()=>{});}
@@ -246,17 +252,17 @@ function Teacher(root,db,o={}){
   const gaps=(q=pf)=>{root.style.setProperty('--tg',q.tgap+'px');root.style.setProperty('--tl',q.lgap+'px')};
   const link=()=>location.href.split(/[?#]/)[0]+'?r='+code;
   let txt=null;const shot=Shots(db,R);
-  let cfgS=null,cfgT=null,cfgB=null,A={};
-  async function roomList(){const L=await db.get('roomlist')||{};txt=L._cfg?.txt||null;cfgS=L._cfg?.stamps||null;cfgT=L._cfg?.theme||null;cfgB=L._cfg?.cover||null;store.set('cover',cfgB);delete L._cfg;return L}
+  let cfgS=null,cfgT=null,cfgB=null,cfgOK=false,A={};
+  async function roomList(){const L=await db.get('roomlist')||{};txt=L._cfg?.txt||null;cfgS=L._cfg?.stamps||null;cfgT=L._cfg?.theme||null;cfgB=L._cfg?.cover||null;cfgOK=true;store.set('cover',cfgB);delete L._cfg;return L}
   /* 문구, 도장 그림, 테마색은 모든 교실이 함께 씀 */
-  async function saveCfg({tx,stamps,theme,cover}){const L=await roomList();if(tx)txt=textDiff(tx);if(stamps!==undefined)cfgS=stamps;if(theme)cfgT=theme===THEME?null:theme;if(cover!==undefined){cfgB=cover;store.set('cover',cfgB)}const m={'roomlist/_cfg':txt||cfgS||cfgT||cfgB?{txt,stamps:cfgS,theme:cfgT,cover:cfgB}:null};for(const c in L){m[`rooms/${c}/meta/txt`]=txt;m[`rooms/${c}/meta/stamps`]=cfgS;m[`rooms/${c}/meta/theme`]=cfgT}await up(m)}
+  async function saveCfg({tx,stamps,theme,cover}){const L=await roomList();if(tx)txt=textDiff(tx);if(stamps!==undefined)cfgS=stamps;if(theme)cfgT=theme===THEME?null:theme;if(cover!==undefined){cfgB=cover;store.set('cover',cfgB)}const lite=cover!==undefined?await coverLite(cfgB):0,m={'roomlist/_cfg':txt||cfgS||cfgT||cfgB?{txt,stamps:cfgS,theme:cfgT,cover:cfgB}:null};for(const c in L){m[`rooms/${c}/meta/txt`]=txt;m[`rooms/${c}/meta/stamps`]=cfgS;m[`rooms/${c}/meta/theme`]=cfgT;if(lite!==0)m[`rooms/${c}/meta/cover`]=lite}await up(m)}
   const saveTexts=tx=>saveCfg({tx});
   const kill=async(c,t)=>{if(!await dialog(root,`‘${t}’ 교실을 지울까요?`,h('p',{},'문제, 학생 필기, 사진, 첨삭이 서버에서 모두 지워지고 되돌릴 수 없어요. 필요하면 먼저 PDF로 저장해 주세요.'),[['취소',0],['교실 지우기',1,'.y']]))return false;try{await db.update({['rooms/'+c]:null,['roomlist/'+c]:null});toast(root,'교실을 지웠어요');return true}catch(e){fail(e);return false}};
   async function rooms(){stop();code=null;ui={};let L;try{L=await roomList();setTheme(cfgT)}catch(e){return fail(e)}const E=Object.entries(L).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),day=t=>t?new Date(t).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}):'';const t=h('input.inp',{id:'t-title',maxLength:30,placeholder:say(txt,'listEx'),ariaLabel:'새 교실 이름'});
-    root.replaceChildren(h('div.main',{},h('div.gate',{},coverPic(cfgB),h('div.card.wide',{},h('p.brand',{},BRAND),h('h2',{},say(txt,'list')),h('form.row',{onsubmit:async e=>{e.preventDefault();const v=t.value.trim()||'우리 반 교실';let c;do c=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);while(L[c]);try{await db.update({['roomlist/'+c]:{title:v,at:TS},['rooms/'+c+'/meta']:{title:v,open:false,max:40,idle:2,at:TS,txt,stamps:cfgS,theme:cfgT}});enter(c)}catch(x){fail(x)}}},t,h('button.btn.y',{type:'submit'},'만들기')),
+    root.replaceChildren(h('div.main',{},h('div.gate',{},coverPic(cfgB),h('div.card.wide',{},h('p.brand',{},BRAND),h('h2',{},say(txt,'list')),h('form.row',{onsubmit:async e=>{e.preventDefault();const v=t.value.trim()||'우리 반 교실';let c;do c=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);while(L[c]);try{await db.update({['roomlist/'+c]:{title:v,at:TS},['rooms/'+c+'/meta']:{title:v,open:false,max:40,idle:2,at:TS,txt,stamps:cfgS,theme:cfgT,cover:await coverLite(cfgB)}});enter(c)}catch(x){fail(x)}}},t,h('button.btn.y',{type:'submit'},'만들기')),
       E.length?h('div.rl',{},h('p.mut',{},'만들어 둔 교실'),...E.map(([c,r])=>h('div.row',{},h('button.btn.grow',{css:'justify-content:space-between',onclick:()=>enter(c)},h('span.el',{},r.title),h('span.mut',{css:'font-weight:500;font-size:14px'},`${day(r.at)} · ${c}`)),icb('del',r.title+' 교실 지우기',async()=>{if(await kill(c,r.title))rooms()})))):'',
       h('div.row',{css:'flex-wrap:wrap'},h('button.btn',{onclick:async()=>{const o={...(txt||{})};const r=await dialog(root,'화면 문구 바꾸기',textFields(o),[['처음 문구로','reset'],['취소',0],['저장',1,'.g']]);if(r){await saveTexts(r==='reset'?{}:o);rooms()}}},'문구 바꾸기'),h('button.btn',{onclick:dress},'첫 화면 꾸미기'),h('button.btn',{onclick:storage},'저장 공간 정리'),o.out&&h('button.btn',{onclick:o.out},'로그아웃'))))))}
-  async function dress(){const v={theme:cfgT||THEME},c=coverOf(cfgB),th=themeFields(v,'theme',root);const r=await dialog(root,'첫 화면 꾸미기',[coverFields(c,root).el,h('p.mut',{css:'font-size:14px'},'테마색은 선생님과 학생 화면, 모든 교실에 함께 적용돼요.'),...th.els],[['취소',0],['저장',1,'.g']]);if(!r)return setTheme(cfgT);await saveCfg({theme:v.theme,cover:coverVal(c)});rooms()}
+  async function dress(){const v={theme:cfgT||THEME},c=coverOf(cfgB),th=themeFields(v,'theme',root);const r=await dialog(root,'첫 화면 꾸미기',[h('p.mut',{css:'font-size:14px'},'그림은 학생이 이름을 쓰는 입장 화면에도 똑같이 나와요.'),coverFields(c,root).el,h('p.mut',{css:'font-size:14px'},'테마색은 선생님과 학생 화면, 모든 교실에 함께 적용돼요.'),...th.els],[['취소',0],['저장',1,'.g']]);if(!r)return setTheme(cfgT);await saveCfg({theme:v.theme,cover:coverVal(c)});rooms()}
   /* 저장 공간: 교실마다 자료를 읽어 크기를 재고, 필요 없는 자료를 지움 */
   const size=v=>v==null?0:JSON.stringify(v).length,MB=n=>n<104857?`${Math.max(n?1:0,Math.round(n/1024))}KB`:`${(n/1048576).toFixed(1)}MB`;
   const junk=(c,r)=>{const m={},P=r.problems||{},U=r.members||{};let n=0;const add=(p,v)=>{m[`rooms/${c}/${p}`]=null;n+=size(v)};for(const p in P)if(P[p].sol&&!P[p.slice(1)]){add('problems/'+p,P[p]);delete P[p]}for(const k of ['images','ink','mark','st','photo'])for(const p in r[k]||{}){if(!P[p])add(`${k}/${p}`,r[k][p]);else if(k!=='images')for(const u in r[k][p])if(!U[u])add(`${k}/${p}/${u}`,r[k][p][u])}
@@ -271,7 +277,7 @@ function Teacher(root,db,o={}){
   const traces=r=>Object.fromEntries(['ink','st','mark','live','tlive','fb','photo','share','members'].map(k=>[r+k,null]));
   function stop(){un.forEach(f=>f());un=[];clearInterval(clock);closeSingle();clearTiles()}
   function enter(c){stop();code=c;meta={};mem={};P=[];st={};imgs={};A={};pid=null;tab='home';wasDone=null;stampOn=false;HU=[];HR=[];const r=R();
-    un.push(db.value(r+'meta',m=>{if(!m)return;meta=m;applyMeta(m);tiles.forEach(t=>t.draw());draw()}),db.value(r+'share',v=>{share=v;shareBar();single?.info()}),db.value(r+'members',m=>{const was=mem;mem=m||{};for(const u in mem)if(mem[u].hand&&!was[u]?.hand&&was[u])toast(root,mem[u].name+' 학생이 손을 들었어요');draw()}),db.value(r+'problems',p=>{P=probs(p);if(wasDone)wasDone=doneSet();if(!P.some(x=>x.id===pid))pid=P[0]?.id||null;draw()}),db.value(r+'ans',a=>{A=a||{};if(tab==='prep')cards()}),db.value(r+'st',s=>{st=s||{};const now=doneSet();if(wasDone)for(const u of now)wasDone.has(u)||cheer(u);wasDone=now;if(tab==='mon')monSoon(300)}));
+    let cvOnce=false;un.push(db.value(r+'meta',m=>{if(!m)return;meta=m;applyMeta(m);/* 예전에 만든 교실에도 지금 첫 화면 그림을 보내 둠 */if(cfgOK&&!cvOnce){cvOnce=true;if((m.cover?.v||null)!==coverSig(cfgB))coverLite(cfgB).then(x=>db.update({[r+'meta/cover']:x})).catch(()=>{})}tiles.forEach(t=>t.draw());draw()}),db.value(r+'share',v=>{share=v;shareBar();single?.info()}),db.value(r+'members',m=>{const was=mem;mem=m||{};for(const u in mem)if(mem[u].hand&&!was[u]?.hand&&was[u])toast(root,mem[u].name+' 학생이 손을 들었어요');draw()}),db.value(r+'problems',p=>{P=probs(p);if(wasDone)wasDone=doneSet();if(!P.some(x=>x.id===pid))pid=P[0]?.id||null;draw()}),db.value(r+'ans',a=>{A=a||{};if(tab==='prep')cards()}),db.value(r+'st',s=>{st=s||{};const now=doneSet();if(wasDone)for(const u of now)wasDone.has(u)||cheer(u);wasDone=now;if(tab==='mon')monSoon(300)}));
     clock=setInterval(()=>tab==='mon'&&mon(),5000);frame()}
   function frame(){clearTiles();gaps();const T=(k,l)=>h('button'+(tab===k?'.on':''),{onclick:()=>{tab=k;frame()}},l);ui={cnt:h('span.cnt'),title:h('h1',{},meta.title||''),door:h('button.btn',{css:'color:var(--ink)',onclick:door}),main:h('div.main'),sb:h('div.sharebar',{hidden:true})};
     root.replaceChildren(h('div.top',{},icb('l','교실 목록',rooms),ui.title,h('span.rc',{title:'학생이 들어올 때 쓰는 교실 코드'},h('span.hide-s',{},'코드 '),h('b',{},code)),h('div.tabs',{},T('home','대기실'),T('prep','문제 준비'),T('mon','모아보기')),h('span.grow'),h('div.tr.tt',{},h('span.ur',{},ui.un=icb('undo','실행 취소 (Ctrl+Z)',()=>undo()),ui.re=icb('redo','다시 실행 (Ctrl+Y)',()=>redo())),ui.cnt,ui.door,icb('set','설정',setting))),ui.sb,ui.main);shareBar();
@@ -554,7 +560,7 @@ function Teacher(root,db,o={}){
       S('학생(게스트) 도구 기본 세팅',false,h('p.mut',{css:'font-size:14px'},'학생이 교실에 들어왔을 때 처음 갖는 값이에요. 학생이 설정에서 직접 바꾼 값은 학생 것이 우선이에요.'),choose('처음 잡고 있는 도구',def,'t',[['pen','펜'],['hi','형광펜']]),colField(def,'펜 색','c').el,...toolFields(def,()=>{}),slide('위쪽 이름과 버튼 사이 간격',def,'tgap',0,40,1,'px',()=>{}),h('div.fld',{},h('span',{},'학생이 직접 바꾼 값도 저장할 때 모두'),sw('맞추기',false,q=>allG=q))),
       S('선생님(관리자) 위쪽 메뉴',false,slide('왼쪽: 교실 이름·코드·대기실 사이 간격',v,'lgap',6,60,1,'px',()=>gaps(v)),slide('오른쪽: 실행 취소·인원·문 닫기·설정 사이 간격',v,'tgap',0,40,1,'px',()=>gaps(v)),h('p.mut',{css:'font-size:14px'},'움직이면 뒤 화면의 위쪽 메뉴에서 바로 볼 수 있어요.')),
       S('밑줄과 구분선 (줄 노트)',false,h('div.fld',{},h('span',{},'풀이 공간에 밑줄'),sw('켜기',rl.on,q=>rl.on=q)),h('div.fld',{},h('span',{},'두 단 사이에 구분선'),sw('켜기',rl.v,q=>rl.v=q)),slide('줄 간격 (A4로 인쇄했을 때)',rl,'g',5,20,.5,'mm'),rlc.el,h('button.btn',{onclick:()=>{rl.c=RULE.c;rlc.sync()}},svg('undo'),'선 색 초기화')),
-      S('첫 화면 그림',false,h('p.mut',{css:'font-size:14px'},'선생님의 교실 목록 화면 위쪽에 보여요.'),cvf.el),
+      S('첫 화면 그림',false,h('p.mut',{css:'font-size:14px'},'선생님의 교실 목록 화면과 학생이 이름을 쓰는 입장 화면 위쪽에 함께 보여요.'),cvf.el),
       S('전체 테마색',false,h('p.mut',{css:'font-size:14px'},'고르면 뒤 화면에서 바로 미리 볼 수 있어요. 저장하면 선생님과 학생 화면, 모든 교실에 함께 적용돼요.'),...th.els),
       S('내 첨삭 도구',false,...toolFields(mine,()=>{})),
       S('모아보기',false,slide('가로 칸',v,'cols',1,8,1,'칸'),slide('세로 칸',v,'rows',1,5,1,'칸'),choose('보기',v,'fit',[['follow','필기 따라가기'],['page','페이지 전체']]),slide('학생 칸 경계선 굵기',v,'bdw',1,14,1,'px'),col('경계선 색','bdc'),h('div.fld',{},h('span',{},'제출·멈춤은 다른 색으로'),sw('켜기',v.bst,q=>v.bst=q)),col('이 문제를 제출한 학생 색','bds'),col('전부 제출한 학생 색','bda'),col('멈춘 학생 색','bdi'),choose('이름과 진행 막대 위치',v,'npos',[['top','위'],['bottom','아래']]),slide('쪽 표시(1쪽, 2쪽) 진하기',v,'pgo',5,100,1,'%'),h('div.fld',{},h('span',{},'마우스를 올린 칸에만 쪽 표시'),sw('켜기',v.pgh,q=>v.pgh=q)),slide('진행 막대 두께',v,'sth',3,24,1,'px'),col('진행 막대 색 (제출한 문제)','scd'),col('진행 막대 색 (지금 보는 문제)','scn'),h('p.mut',{css:'font-size:14px'},'막대 색은 학생 화면의 문제 번호와 아래쪽 상황 표시에도 함께 쓰여요.'),h('button.btn',{onclick:()=>{for(const k of COLK)v[k]=MON[k];cols.forEach(f=>f());toast(root,'색을 처음으로 돌렸어요. [저장]을 누르면 적용돼요')}},svg('undo'),'색상 초기화')),
