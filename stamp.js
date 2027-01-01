@@ -15,3 +15,14 @@ const Stamp={
     c.font=`800 ${big}px ${F}`;c.fillText(A,x,y);c.font=`700 ${sm}px ${F}`;c.fillText(B,x+wa,y);if(m){c.imageSmoothingQuality='high';c.drawImage(m,-lw/2,y+big*.08,lw,lh)}},
   icon(n,total=4){const c=Files.canvas(88,88);Stamp.draw(c.getContext('2d'),{n,x:44,y:44,w:80,rot:0,op:100,a:'?',b:total});return c}
 };
+
+/* 첨삭에 넣은 이미지. 자리는 'I|번호|x|y|너비|세로비율', 그림 자료는 따로 'D|번호|그림'으로 저장해서 옮길 때 다시 보내지 않음 */
+const Pic={src:{},img:{},P:new Map(),
+  take(v){const i=v.indexOf('|',2);Pic.put(v.slice(2,i),v.slice(i+1))},
+  put(n,u){if(Pic.src[n]||!/^data:image\/(png|jpeg|webp);base64,/.test(u))return Pic.P.get(n);Pic.src[n]=u;const p=loadImg(u).then(m=>{Pic.img[n]=m;Stamp.on.forEach(f=>f())}).catch(()=>{}).finally(()=>Pic.P.delete(n));Pic.P.set(n,p);return p},
+  val:n=>Pic.src[n]?`D|${n}|${Pic.src[n]}`:null,wait:()=>Promise.all([...Pic.P.values()]),
+  draw(c,o){const H=o.w*o.r,x=o.x-o.w/2,y=o.y-H/2,m=Pic.img[o.ver];c.save();c.globalAlpha=1;if(m){c.imageSmoothingQuality='high';c.drawImage(m,x,y,o.w,H)}else{c.fillStyle='#eef1ef';c.fillRect(x,y,o.w,H)}c.restore()},
+  /* 고른 파일을 알맞은 크기로 줄임. 투명한 곳은 그대로 두고, 그럴 수 없는 브라우저에서는 흰색으로 채움 */
+  async prep(file){const u=URL.createObjectURL(file);try{const m=await loadImg(u);if(!m.width||!m.height)throw Error();const go=(z,q)=>{const k=Math.min(1,z/Math.max(m.width,m.height)),c=Files.canvas(m.width*k,m.height*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m,0,0,c.width,c.height);let d=c.toDataURL('image/webp',q);if(!d.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q)}return d};
+      let d;for(const [z,q] of [[1200,.88],[1200,.75],[1000,.7],[800,.65],[640,.5]]){d=go(z,q);if(d.length<180000)break}return {u:d,r:Math.round(m.height/m.width*1e4)/1e4}}finally{URL.revokeObjectURL(u)}}
+};
