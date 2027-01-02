@@ -18,7 +18,7 @@ const HUES=['#3f7fd1','#d9633f','#4c9a63','#8a63c9','#c94f7c','#3a9aa6','#b98323
 const hue=s=>HUES[[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%HUES.length];
 /* 해설은 's'+문제id로 따로 저장되어, 공개 전에는 학생이 읽을 수 없음 */
 /* 버전: 새로 배포할 때마다 0.1씩 올림. 화면에는 모두 이 값이 나옴 */
-const VER='3.2',BRAND=`JW LiveNote (ver ${VER})`;
+const VER='3.3',BRAND=`JW LiveNote (ver ${VER})`;
 const sign=()=>h('div.sig',{},'Made by J.W.',h('span',{},'ver '+VER));
 const NUMS=Ink.NUMS;
 const probs=P=>Object.entries(P||{}).filter(([,p])=>!p.sol).map(([id,p])=>({id,...p,s:P['s'+id]?.sol?P['s'+id]:null})).sort((a,b)=>a.no-b.no).map((p,i,L)=>{/* ord: 놓인 순서, no: 문제 번호. 빈 쪽(blank)은 번호를 쓰지 않아서 뒤 문제의 번호가 밀리지 않음 */const k=L.slice(0,i+1).filter(x=>!x.blank===!p.blank).length;return {...p,ord:p.no,no:p.blank?'Note':k,nm:p.blank?L.filter(x=>x.blank).length>1?'Note '+k:'Note':k+'번'}});
@@ -109,7 +109,7 @@ const colField=(v,l,k,on)=>{let bd=null;const w=h('div.cfd'),sb=h('button.swb',{
 const themeFields=(v,k,root)=>{const see=c=>{setTheme(c,true);root.querySelector(':scope>.ov')?.classList.add('see')},f=colField(v,'테마색',k,see),set=c=>{v[k]=c;f.sync();see(c)};
   return {sync:f.sync,els:[f.el,h('div.pop.pset',{},h('div.cs',{},['#1e4d40','#304c41','#1f3a5f','#23409a','#4a2f6b','#7a2e3a','#8a4b1f','#37474f','#2b2b2b','#0b7285','#b8d8c8','#ffe08a'].map(c=>h('button',{css:'--c:'+c,title:c,ariaLabel:'테마색 '+c,onclick:()=>set(c)})))),h('button.btn',{onclick:()=>set(THEME)},svg('undo'),'테마색 초기화')]}};
 /* 첫 화면 그림: 값이 없으면 기본 그림, {off} 안 씀, {src} 고른 그림 */
-const COVER='bg.jpg?v=2701022233',okPic=u=>typeof u==='string'&&u.length<700000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const COVER='bg.jpg?v=2701030055',okPic=u=>typeof u==='string'&&u.length<700000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 /* 그림 틀은 늘 같은 크기. p는 [가로 위치 %, 세로 위치 %, 확대] */
 const coverP=c=>{const d=okPic(c?.src)?[50,50,1]:[50,100,1],q=c?.p;return d.map((x,i)=>isFinite(q?.[i])&&q[i]!=null?Math.max(i>1?1:0,Math.min(i>1?4:100,+q[i])):x)};
 const coverSet=(im,c)=>{const [x,y,z]=coverP(c),u=okPic(c?.src)?c.src:COVER;if(im._u!==u){im._u=u;im.src=u}im.style.objectPosition=im.style.transformOrigin=`${x}% ${y}%`;im.style.transform=z>1?`scale(${z})`:''};
@@ -222,7 +222,7 @@ function Guest(outer,db,code,o={}){
   function lock(){const s=!!st[cur]?.sub;board.locked=s;ui.done.style.display=s?'flex':'none';ui.sub.style.display=s||P.find(p=>p.id===cur)?.blank?'none':'';ui.nx.style.display=P.at(-1)?.id===cur?'none':'';if(s)board.sel=null;tools.sync();board.redraw();pageUI()}
   function nav(){if(view!=='solve')return;marks();ui.pills.replaceChildren(...PA.map(p=>!p.pub?h('button.np',{onclick:()=>toast(root,'아직 공개 전입니다.'),ariaLabel:p.nm+', 공개 전'},p.blank?'N':''+p.no):h('button'+(p.id===cur?'.on':'')+(st[p.id]?.sub?'.s':'')+(fb?.[p.id]&&seen[p.id]!==fb[p.id]?'.nw':''),{onclick:()=>go(p.id),ariaLabel:p.nm+' 문제'+(st[p.id]?.sub?' 제출함':'')},p.blank?'N':''+p.no)));const a=ui.pills.querySelector('.on');if(a)ui.pills.scrollLeft=a.offsetLeft-ui.pills.offsetLeft-60;lock2()}
   const lock2=()=>ui.nx&&(ui.nx.style.display=P.at(-1)?.id===cur?'none':'');
-  async function setting(){const r=await dialog(root,'설정',[...toolFields(tool,keepTool,()=>{tools?.sync();board?.redraw()}),slide('위쪽 이름과 버튼 사이 간격',tool,'tgap',0,40,1,'px',k=>{keepTool(k);gaps()}),h('p.mut',{css:'font-size:14px'},'두 손가락으로 벌리면 언제나 확대돼요. 손가락 필기를 켜면 손가락 지우개 대신 필기가 돼요. [자동]은 펜을 한 번 쓰면 손가락 필기를 막아요.')],[['처음 값으로','reset'],['대기실로',1],['닫기',0,'.g']]);
+  async function setting(){const r=await dialog(root,'설정',[...toolFields(tool,keepTool,()=>{tools?.sync();board?.redraw()}),slide('위쪽 이름과 버튼 사이 간격',tool,'tgap',0,40,1,'px',k=>{keepTool(k);gaps()}),h('p.mut',{css:'font-size:14px'},'두 손가락으로 벌리면 언제나 확대돼요. 두 손가락으로 움직이다 하나를 떼도 남은 손가락으로 계속 움직여요. 손가락 필기를 켜면 손가락 지우개 대신 필기가 돼요. [자동]은 펜을 한 번 쓰면 손가락 필기를 막아요.')],[['처음 값으로','reset'],['대기실로',1],['닫기',0,'.g']]);
     if(r===1)lobby();if(r==='reset'){for(const k in own)delete own[k];store.set('mytool',null);retool();tools?.sync();toast(root,'처음 값으로 돌렸어요')}}
   async function savePdf(){const t=meta.title,who=name;let L;await makeFile(root,`${t}_${who}.pdf`,async step=>{L=[];for(const p of P){step(`${p.nm} 문제 담는 중`);const [k,m]=await Promise.all([db.get(R+`ink/${p.id}/${me()}`),db.get(R+`mark/${p.id}/${me()}`)]);const all={...(k||{})};for(const i in pend[p.id]||{})pend[p.id][i]==null?delete all[i]:all[i]=pend[p.id][i];imgs[p.id]||=await db.get(R+'images/'+p.id).then(u=>u?loadImg(u):null);L.push({no:p.no,img:imgs[p.id],phv:all._photo,photo:all._photo?inks[p.id]?.pg.pics.get(phVer(all._photo))||await shot(p.id,me(),phVer(all._photo)):null,ink:all,mark:m||{},mc:!!p.mc,ans:p.ans||0,sol:p.s?.pub?await solGet(p):null,head:headOf(meta.head,{교실:t,이름:who})})}return Paper.pdf(L,`${t} ${who}`)},printer(o,()=>L))}
   function party(){confetti(root);dialog(root,say(meta.txt,'party',{이름:name}),h('p',{},say(meta.txt,'party2',{이름:name,문제수:real(P).length})),[['PDF로 저장하기','pdf'],['확인',0,'.y']]).then(v=>v==='pdf'&&savePdf())}
