@@ -152,7 +152,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--g);margin:0}
 .cbar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;padding:8px 12px;flex:none}
 /* 함께 보기 */
 .duo{height:100%;display:flex;overflow:hidden;background:var(--g2)}.duo>.app{flex:1}.duo.col{flex-direction:column}.duo.col>.app{height:auto;min-height:0}
-.share{display:flex;flex-direction:column;overflow:hidden;min-height:0;container:app/size}.share[hidden],.split[hidden],.sharebar[hidden]{display:none}.share .top{background:#23409a;color:#fff}.share .top>svg,.sharebar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;flex:none}.share .btn{padding:0 12px}
+.share{position:relative;display:flex;flex-direction:column;overflow:hidden;min-height:0;container:app/size}.share[hidden],.split[hidden],.sharebar[hidden]{display:none}.share .top{background:#23409a;color:#fff}.share .top>svg,.sharebar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;flex:none}.share .btn{padding:0 12px}
 .split{flex:0 0 14px;background:var(--g2);cursor:col-resize;touch-action:none;display:grid;place-items:center}.split::after{content:"";width:4px;height:52px;border-radius:2px;background:#9fb8ae}.split:hover::after,.split:focus-visible::after{background:var(--y)}.duo.col .split{cursor:row-resize}.duo.col .split::after{width:52px;height:4px}
 .sharebar{background:#23409a;color:#fff;display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap;flex:none}.sharebar .btn{color:var(--ink)}
 .net.mine{background:#23409a}.party{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
@@ -187,7 +187,7 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 .tr{margin-left:auto}@container app (max-width:1280px){.stb{gap:5px}.stb .sp{width:52px;height:52px}.stb .sp canvas{width:44px;height:44px}.stb label input{width:110px}.stb .btn{padding:0 12px}}@container app (max-width:1000px){.rc{margin-left:calc(min(var(--tl,24px),12px) - 6px)}.tabs{margin-left:calc(min(var(--tl,24px),12px) - 6px)}.tr.tt{gap:min(var(--tg,16px),10px)}}@container app (max-width:760px){.tabs{margin:0}.tr,.tr.tt{gap:min(var(--tg,16px),8px)}}@container app (max-width:520px){.tr,.tr.tt{gap:min(var(--tg,16px),4px)}}
 /* 체험판 */
 .gm{height:100%;display:flex;flex-direction:column;background:var(--ink)}.gmx{flex:1;min-height:0;position:relative}.gmb{display:flex;align-items:center;gap:8px;padding:4px 10px;color:#fff;flex:none;font-size:15px}.gmb>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;flex:none}.gmb>b{white-space:nowrap}.gmb .btn{min-height:36px;padding:0 12px;color:var(--ink);font-size:14px}@media(max-width:560px){.gmb>b{font-size:0}}
-.pills button{width:auto;padding-left:12px;padding-right:12px;white-space:nowrap}
+.pills button.np{opacity:.55;border:1px dashed currentColor;background:none}.pills button{width:auto;padding-left:12px;padding-right:12px;white-space:nowrap}
 .demo{height:100%;display:flex;flex-direction:column;background:#0f1f1a}
 .demo>header{display:flex;align-items:center;gap:12px;color:#fff;padding:6px 12px;flex:none}.demo>header p{font-size:14px;color:#b9c9c2;flex:1}
 .demo>header .seg{background:#24382f;flex:none}.demo>header .seg button{color:#cfe0d9;white-space:nowrap}.demo>header .seg button.on{color:var(--ink)}
@@ -196,5 +196,5 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{m
 @media(max-width:900px){.demo>header p{display:none}.demo>header .seg{flex:1}.panes{padding:0;gap:0}.panes>div{border-radius:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="root" style="height:100%"></div>
-<script src="config.js?v=2701022158"></script><script src="vendor.js?v=2701022158"></script><script src="board.js?v=2701022158"></script><script src="data.js?v=2701022158"></script><script src="auto.js?v=2701022158"></script><script src="stamp.js?v=2701022158"></script><script src="export.js?v=2701022158"></script><script src="photo.js?v=2701022158"></script><script src="app.js?v=2701022158"></script><script src="main.js?v=2701022158"></script>
+<script src="config.js?v=2701022205"></script><script src="vendor.js?v=2701022205"></script><script src="board.js?v=2701022205"></script><script src="data.js?v=2701022205"></script><script src="auto.js?v=2701022205"></script><script src="stamp.js?v=2701022205"></script><script src="export.js?v=2701022205"></script><script src="photo.js?v=2701022205"></script><script src="app.js?v=2701022205"></script><script src="main.js?v=2701022205"></script>
 </body></html>
